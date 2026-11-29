@@ -9,7 +9,7 @@ This standard says how the Adobe tooling repos find, check, show and protect an 
 - sdr-visualizer
 - sdr-grader
 
-The standard is a target. It does not describe any one tool as it is today. Each tool repo has a `known-differences.json` file that lists the rules the tool does not meet yet. The shape of that file is in [`schemas/known-differences-v1.schema.json`](schemas/known-differences-v1.schema.json).
+The standard is a target. It does not describe any one tool as it is today. Each tool repo has a `known-differences.json` file that lists the rules the tool does not meet yet. The shape of that file is in [`schemas/known-differences-v1.schema.json`](schemas/known-differences-v1.schema.json). A tool can also keep a difference on purpose. It then sets `decision` to true in that entry, and the summary gives the reason.
 
 The shared test cases are in [`cases/adobe-credentials-v1/`](cases/adobe-credentials-v1/). Each case names the rule it tests. [`cases/README.md`](cases/README.md) explains how a tool runs them.
 
@@ -26,7 +26,7 @@ The rules have three levels. The levels are ordered by how much a rule can chang
 
 - **Level 1, safety.** Every tool meets these rules in its next release. None of them changes which credential a tool uses.
 - **Level 2, visibility.** Every tool meets these rules in its next release. They add output and options, and they change no lookup result.
-- **Level 3, strict lookup.** These rules can change which credential a tool uses. A tool first ships a release that prints a notice when the rule would change the result. It applies the rule in its next breaking release.
+- **Level 3, strict lookup.** These rules can change which credential a tool uses. A tool first ships a release that prints a notice when the rule would change the result. It applies the rule in a later release that it names, as the section on Level 3 says.
 
 ## Level 1: safety
 
@@ -57,10 +57,11 @@ A profile name holds the letters a to z and A to Z, digits, dots, underscores an
 
 ### L2.1 Fields
 
-The credential fields are `org_id`, `client_id`, `secret` and `scopes`.
+The credential fields are `org_id`, `client_id`, `secret` and `scopes`. The rules for keys are for the JSON files that hold a credential: a profile's `config.json`, a `--config` file and the default config file.
 
-- File keys are lower case.
-- A key that the tool does not know is ignored, with one debug log line that names the key.
+- File keys are lower case. A key in upper case, e.g., `ORG_ID`, is a key that the tool does not know, so the tool does not read it.
+- A key that the tool does not know is ignored, with one debug log line that names the key. Some files also hold settings of the tool that are not credential fields, e.g., alert rules. In such a file the tool may print a warning for an unknown key instead, so that a person finds a setting with a wrong name.
+- In `.env`, the tool reads the four variable names of rule L2.2 and ignores the other names. It does not need to log them, because a `.env` file often holds the settings of other programs.
 - `scopes` is copied exactly as the Adobe Developer Console shows it. A tool does not add, remove or reorder scopes.
 - `sandbox` is optional. The CJA tools read it. The Analytics tools accept it in a file and ignore it.
 - The Analytics company is not a credential field, because one credential can see several companies.
@@ -75,6 +76,8 @@ The environment variables are `ORG_ID`, `CLIENT_ID`, `SECRET` and `SCOPES`. aa-h
 - CJA tools share `~/.cja/orgs/<name>/`.
 
 A profile folder holds `config.json`. The two folders are not merged, because an Analytics credential and a CJA credential often differ in APIs, product profiles and scopes.
+
+A tool may let one variable move the folder. The variable is `AA_HOME` for Analytics tools and `CJA_HOME` for CJA tools. It names the folder that takes the place of `~/.aa` or `~/.cja`, so a profile is then in `$CJA_HOME/orgs/<name>/`. A tool that reads the variable shows the profile path in its config check. A tool does not have to read it.
 
 ### L2.4 A config check that does not call Adobe
 
@@ -91,6 +94,10 @@ Each tool that looks up a credential has a command that reports how it would fin
 
 The command has a JSON output. The shape is the same in every tool and is in [`schemas/config-check-v1.schema.json`](schemas/config-check-v1.schema.json).
 
+A file that the lookup reads and cannot use is a problem with the code `file_unreadable`. This covers a `--config` file that does not exist, and a profile, a `--config` file or a default config file that is not valid JSON or does not hold one JSON object. The message names the file and the problem. The lookup stops there and does not go on to a lower source. Every command that looks up a credential reports this error with the same code.
+
+A tool may print warnings of its own, with codes that are not in the codes file. Such a code does not use the name of a code in the standard.
+
 ### L2.5 A live test with two results
 
 Each tool that calls Adobe has a command that tests the credential. The command reports two results separately, because one can pass while the other fails.
@@ -98,9 +105,13 @@ Each tool that calls Adobe has a command that tests the credential. The command 
 - **Sign-in.** The tool asks Adobe's sign-in service for a token.
 - **Product access.** The tool calls the product to learn whether the credential can use it. This can be more than one call, e.g., a call that finds the Analytics company and a call that lists its report suites. A tool that uses an Adobe client library may let the library get its own token. The result covers every call that the tool makes for this step.
 
-The command has a JSON output. The shape is in [`schemas/live-test-v1.schema.json`](schemas/live-test-v1.schema.json).
+The command has a JSON output. The shape is in [`schemas/live-test-v1.schema.json`](schemas/live-test-v1.schema.json). The command may test only a named profile, e.g., `--profile-test <name>`.
 
-A failed result has a code from the `codes` list in [`codes-v1.json`](codes-v1.json). A tool reports only the codes it can detect. For any other sign-in failure it reports `sign_in_failed` with Adobe's own message. The message is cut to 200 characters, and any secret in it is removed.
+A failed result has a code from the `codes` list in [`codes-v1.json`](codes-v1.json). A tool reports only the codes it can detect. For any other sign-in failure it reports `sign_in_failed` with Adobe's own message.
+
+At sign-in, HTTP 429 or a 5xx status that is still there after the tool's tries is `sign_in_failed`. The message names the HTTP status and says that the cause can be at Adobe, so the person can wait and try again. A tool does not have to try more than once.
+
+A message that a tool takes from Adobe is cut to 200 characters. This holds for every message from Adobe, at sign-in and in the product step. The tool first removes any secret from the text and then cuts it, so that no part of a secret is left. The limit is for the text from Adobe. The tool's own words around it do not count.
 
 This rule is at Level 2, so a tool meets all of it, with the codes below, in its next release. When the product access step fails, the tool reports one of these codes:
 
@@ -109,6 +120,15 @@ This rule is at Level 2, so a tool meets all of it, with the codes below, in its
 - `unreachable` when no answer came, e.g., the connection failed or timed out.
 
 At sign-in, `unreachable` also means that the answer did not come from Adobe, e.g., HTTP 200 with no token.
+
+A tool may sign in again during the product step, e.g., when a token runs out or when the product answers HTTP 401. When that sign-in fails, the product step fails with these codes:
+
+- `unreachable` when the sign-in step would give `unreachable` for the same answer, e.g., when no answer came.
+- `product_check_failed` for every other answer, e.g., HTTP 400 with `invalid_client`, or HTTP 503. The message says that the tool could not sign in again, and it gives the reason.
+
+The first sign-in worked, so the credential worked a moment before. A failed second sign-in therefore does not show that access to the product is missing.
+
+An option that names one thing in the product, e.g., `--rsid` for one report suite, is not part of either result. When the name matches nothing that the credential can see, or matches more than one thing, the tool reports a usage error. It reports it as it reports any other wrong option, with the exit code that it uses for a usage error. It does not report a code of the live test for it, and it does not print the JSON of the live test for that run.
 
 ### L2.6 "No access" has one message per product
 
@@ -124,7 +144,9 @@ The tool then reports `no_product_access` with the message for its product. Thes
 
 ## Level 3: strict lookup
 
-A tool applies these rules in its next breaking release. That is 0.2.0 for aa-health-duckdb and cja-audit-log-monitor, and the next major version for the other tools. Until then, the tool prints a notice when a rule would change the result. The notice codes are in [`codes-v1.json`](codes-v1.json) under `notices`.
+A tool applies these rules in a later release that it names. The release is in `planned` in the tool's `known-differences.json`, and the tool's changelog says that this release can change which credential the tool uses. The release does not have to be a new major version. Until then, the tool prints a notice when a rule would change the result. The notice codes are in [`codes-v1.json`](codes-v1.json) under `notices`.
+
+A command that looks up a credential prints each notice of that lookup once per run, as one line on stderr. A command that looks up no credential, e.g., one that lists profiles, prints no notice. The config check lists the notices in its output, and it may also print them on stderr.
 
 ### L3.1 Lookup order
 
@@ -133,16 +155,16 @@ A tool looks for the credential in this order and uses the first source that it 
 1. `--profile <name>` or `--config <path>`. Both given together is an error.
 2. The tool's profile variable. This is `AA_PROFILE` for Analytics tools and `CJA_PROFILE` for CJA tools.
 3. The environment variables.
-4. `.env` in the working folder. A tool reads it as a source of its own. The tool does not search parent folders and does not load the file into the environment. It reads each value as written, as rule L3.4 says.
+4. `.env` in the working folder. A tool reads it as a source of its own. The tool does not search parent folders and does not load the file into the environment. It reads each value as written, as rule L3.4 says. This is about the credential lookup. After the lookup, a command may read settings that are not credential fields from `.env` in its own way, when no credential lookup runs after that in the same run.
 5. The tool's default config file.
 
 ### L3.2 One source wins whole
 
-The four credential fields come from one source. A tool does not mix fields from two sources. A source that has some of the four fields and not all of them is an error that names the missing fields. The rule covers the four credential fields only, so other settings can still come from another source.
+The four credential fields come from one source. A tool does not mix fields from two sources. A source that has some of the four fields and not all of them is an error that names the missing fields. `scopes` counts like the other three fields, so a source with `org_id`, `client_id` and `secret` and no `scopes` is a partial source. The rule covers the four credential fields only, so other settings can still come from another source.
 
 ### L3.3 No default scopes
 
-A tool has no built-in scopes. A credential without scopes is an error.
+A tool has no built-in scopes. A credential without scopes is an error. The error is `partial_source`, and it names `scopes`, as rule L3.2 says.
 
 ### L3.4 A value in .env is read as written
 
@@ -154,9 +176,41 @@ Until a tool applies this rule, it prints the notice `dotenv_value_replaced` eac
 
 ## Versions of this standard
 
-The version is in the file names. Version 1 was changed on 2026-11-29, before any tool had made a release against it. From the first release of a tool against version 1 on, a change that would make a passing tool fail gets a new version number, and the old files stay. A change that cannot make a passing tool fail can go into the files of the current version, and the list below names it with its date.
+The version is in the file names. Version 1 was changed twice on 2026-11-29, before any tool had made a release against it. From the first release of a tool against version 1 on, a change that would make a passing tool fail gets a new version number, and the old files stay. A change that cannot make a passing tool fail can go into the files of the current version, and the list below names it with its date.
 
 ## Changes to version 1
+
+### 2026-11-29, second round
+
+These changes settle the points that the first round left open, and the points that the tool repos found when they met the first round. No tool had made a release against version 1 yet. Version 1 now has 89 cases.
+
+#### Changes that cannot make a tool fail
+
+- Rule L2.1 now says that its key rules are for JSON files. In `.env`, a tool reads the four variable names and does not need to log the other names. A key in upper case is a key that the tool does not know.
+- Rule L2.1 now lets a tool print a warning for an unknown key in a file that also holds settings of the tool.
+- Rule L2.3 now lets a tool read `AA_HOME` or `CJA_HOME` to move the profiles folder.
+- Rule L2.4 now lets a tool print warnings with codes of its own. The warning `upper_case_key` is no longer in the codes file. A tool may still print such a warning as a code of its own.
+- Rule L2.5 now says that the live test may test only a named profile.
+- Rule L3.1 now says that a command may read other settings from `.env` after the credential lookup.
+- The section on Level 3 now says that a tool names the release that applies Level 3, and that this release does not have to be a new major version. It also says which commands print a notice.
+- The meaning of `sign_in_failed`, `partial_source_skipped` and `unknown_key` in the codes file now matches the rules.
+- An entry under `differences` in `known-differences.json` can have `decision` set to true, for a difference that the tool keeps on purpose.
+- The made-up credential B now has the scope `additional_info.projectedProductContext`, as A has. Case check-003 expects the new scopes.
+- [`cases/README.md`](cases/README.md) now explains the source key `file`, and it gives the line for `.gitattributes` in a form that a tool repo can copy.
+
+#### Changes that can make a tool fail
+
+A tool repo acts on these changes when it copies the cases again.
+
+- Level 2. At sign-in, HTTP 429 or a 5xx status that is still there after the tool's tries is `sign_in_failed`, and the message names the status. The cases signin-015 and signin-016 test it.
+- Level 2. The new error code `file_unreadable` is for a `--config` file that does not exist, and for a file that is not valid JSON or does not hold one JSON object. The cases check-012, check-013, check-014 and check-015 test it. They use the new source key `file`.
+- Level 2. Every message that a tool takes from Adobe is cut to 200 characters after secrets are removed. Before, this held only at sign-in. No new case tests the product step.
+- Level 2. When a tool signs in again during the product step and that sign-in fails, the product step reports `unreachable` or `product_check_failed`, as rule L2.5 says. No case tests it, because a case cannot yet give two answers from the sign-in service.
+- Level 2. A name in an option, e.g., `--rsid`, that matches no thing or more than one thing is a usage error, not a code of the live test. No case tests it.
+- Level 2. Case check-007 now puts the unknown key in a profile, which holds only a credential.
+- Level 2. Until a tool applies rule L3.2, a source without `scopes` gives the notice `partial_source_skipped`. Case partial-009 tests it. A tool that meets L3.2 skips the case.
+- Level 3. Rule L3.2 now says that `scopes` counts like the other three fields.
+- The shape of `known-differences.json`, at no level. The rule of an entry under `not_applicable` must now be a rule ID alone, e.g., `L2.2`, as `cases/README.md` already said.
 
 ### 2026-11-29
 
