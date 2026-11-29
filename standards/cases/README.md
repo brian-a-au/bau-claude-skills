@@ -109,7 +109,7 @@ Other keys of `given`:
 - `product_answer` is the answer of the stubbed product. The adapter turns the abstract word into the product's own answer. The words are listed below.
 - `variables` sets environment variables that are not credential fields. It is in version 2 only.
 
-A `live_test` case with no `sources` uses credential A. A tool whose live test takes only a profile puts the credential of the case in a profile, and lists L2.5 as a difference that says so.
+A `live_test` case with no `sources` uses credential A. A tool whose live test takes only a profile puts the credential of the case in a profile.
 
 ### The product answers
 
