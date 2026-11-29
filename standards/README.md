@@ -11,4 +11,6 @@ This folder holds the standards that the Adobe tooling repos share.
 | [`cases/README.md`](cases/README.md) | The format of a case and how a tool runs the cases |
 | [`sync_cases.py`](sync_cases.py) | Copies the cases, the shapes and the codes into a tool repo |
 
+The version is in the file names. Version 1 was changed on 2026-11-29, before any tool had made a release against it. From the first release of a tool against version 1 on, a change that would make a passing tool fail gets a new version number, and the old files stay. The spec lists each change to version 1 with its date. `SOURCE.json`, which `sync_cases.py` writes, records the commit that a tool copied.
+
 `scripts/validate_skills.py` checks these files in CI.

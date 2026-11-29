@@ -4,7 +4,8 @@
 Usage: python3 standards/sync_cases.py <destination folder> [--check]
 
 The script copies the files of one version of the standard and writes SOURCE.json
-beside them. SOURCE.json records the commit and a SHA-256 for each file. With
+beside them. SOURCE.json records the version, the commit of this repo and a
+SHA-256 for each file, so a tool can see which revision of the cases it has. With
 --check the script copies nothing. It exits 1 when the destination differs from
 this folder. It uses the standard library only.
 """
