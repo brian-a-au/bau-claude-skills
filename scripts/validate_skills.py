@@ -31,6 +31,9 @@ CASE_SOURCES = {
     "default_config",
 }
 CASE_COMMANDS = {"config_check", "live_test", "run_child"}
+# The sources that are a JSON file, and the words for a file that a tool cannot use.
+FILE_SOURCES = {"flag_profile", "flag_config", "profile_variable", "profile_variable_target", "default_config"}
+FILE_PROBLEMS = {"missing", "not_json", "not_an_object"}
 CREDENTIAL_FIELDS = {"org_id", "client_id", "secret", "scopes"}
 
 errors: list[str] = []
@@ -247,6 +250,14 @@ def check_case(where: str, case: dict, version: Version, creds: dict, seen: set[
         for field_name in list(source.get("omit", [])) + list(source.get("override", {})):
             if field_name not in CREDENTIAL_FIELDS:
                 err(f"{where}: source '{name}' names field '{field_name}'")
+        if "file" in source:
+            # A file that the tool cannot use, as cases/README.md explains.
+            if name not in FILE_SOURCES:
+                err(f"{where}: source '{name}' is not a file, so it cannot have 'file'")
+            if source["file"] not in FILE_PROBLEMS:
+                err(f"{where}: source '{name}' has file '{source['file']}', which is not a word that cases/README.md explains")
+            elif source["file"] == "missing" and "credential" in source:
+                err(f"{where}: source '{name}' is a missing file, so it cannot have a credential")
     for key in ("credential",):
         if key in given and given[key] not in creds:
             err(f"{where}: 'given.{key}' is not a fixture")
@@ -368,8 +379,14 @@ def check_version(version: Version) -> int:
         printed += strings_in(data)
         if name.startswith("live-test"):
             check_live_test_schema(path, data, version)
-        if name.startswith("known-differences") and data.get("properties", {}).get("spec", {}).get("const") != version.spec:
-            err(f"{path.relative_to(ROOT)}: 'spec' must be '{version.spec}'")
+        if name.startswith("known-differences"):
+            if data.get("properties", {}).get("spec", {}).get("const") != version.spec:
+                err(f"{path.relative_to(ROOT)}: 'spec' must be '{version.spec}'")
+            # Both lists name a rule by its ID alone, e.g., L2.2, as cases/README.md says.
+            items = {key: data.get("properties", {}).get(key, {}).get("items", {}) for key in ("not_applicable", "differences")}
+            patterns = {key: item.get("properties", {}).get("rule", {}).get("pattern") for key, item in items.items()}
+            if patterns["not_applicable"] is None or patterns["not_applicable"] != patterns["differences"]:
+                err(f"{path.relative_to(ROOT)}: the rule of 'not_applicable' and of 'differences' must have the same pattern")
 
     fixtures = check_json(version.cases_dir / "fixtures.json") or {}
     creds = fixtures.get("credentials", {})

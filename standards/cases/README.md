@@ -5,7 +5,13 @@ Each file in [`adobe-credentials-v1/`](adobe-credentials-v1/) holds the cases fo
 ## How a tool uses the cases
 
 1. Copy the files into the tool repo with `python3 standards/sync_cases.py <folder in the tool repo>`. The script also writes `SOURCE.json`, which records the version, the commit of this repo and a checksum for each file. A tool can see from `SOURCE.json` which revision of the cases it has.
-2. Keep the line endings of the copied files as LF, e.g., with the line `tests/standard_cases/*.json text eol=lf` in `.gitattributes`. The checksums are of the files with LF line endings, so a checkout on Windows that changes them makes the checksums differ.
+2. Keep the line endings of the copied files as LF. The checksums are of the files with LF line endings, so a checkout on Windows that changes them makes the checksums differ. Add this line to `.gitattributes` at the root of the tool repo:
+
+   ```
+   tests/standard_cases/*.json text eol=lf
+   ```
+
+   When the copy is in another folder, put that folder in the line.
 3. Write one test module that reads the files and builds each case in a temporary home and working folder. This module is the tool's adapter. It maps the abstract words in a case to the tool, e.g., `profile_variable` is `AA_PROFILE` in an Analytics tool.
 4. List every case the tool cannot pass yet in the repo's `known-differences.json`. The adapter expects those cases to fail and every other case that it runs to pass. A listed case that starts to pass fails the run, so the list can only get shorter.
 
@@ -23,7 +29,7 @@ A tool skips a case in these situations:
 
 The file has two lists:
 
-- `differences` holds the rules that apply to the tool and that it does not meet yet. An entry names the failing `cases` when there are any.
+- `differences` holds the rules that apply to the tool and that it does not meet yet. An entry names the failing `cases` when there are any. An entry for a difference that the tool keeps on purpose has `decision` set to true and no `planned`, and its summary gives the reason.
 - `not_applicable` holds the rules that do not apply to the tool, each with a reason.
 
 When only part of a rule does not apply, the tool lists the rule ID alone, e.g., `L1.1`, under `not_applicable`. The reason says which part does not apply, and `cases` names the cases that the tool skips for that part. A tool with no child process does this for the part of L1.1 about a child process, with the case `mask-009`.
@@ -91,6 +97,10 @@ A source can have these keys:
 - `file_mode` is the mode of the file, e.g., `0644`.
 - `through_symlink` is true when the tool reads the file through a symlink.
 - `other_settings` is true when the source holds a setting of the tool that is not a credential field.
+- `file` says that a file source cannot be used. It is one of these words:
+  - `missing` means that the tool is given the path, but no file is there. A source with `missing` has no `credential`.
+  - `not_json` means that the file holds the text `{"org_id": `, which is not valid JSON or YAML.
+  - `not_an_object` means that the file holds the text `[]`, which is JSON but not an object.
 
 Other keys of `given`:
 
@@ -104,7 +114,7 @@ Other keys of `given`:
 - `product_answer` is the answer of the stubbed product. The adapter turns the abstract word into the product's own answer. The words are listed below.
 - `variables` sets environment variables that are not credential fields.
 
-A `live_test` case with no `sources` uses credential A. A tool whose live test takes only a profile puts the credential of the case in a profile.
+A `live_test` case with no `sources` uses credential A. A `sign_in_answer` with an HTTP status is the answer on every try, so the tool's retries do not help. A tool whose live test takes only a profile puts the credential of the case in a profile.
 
 ### The product answers
 
