@@ -140,42 +140,37 @@ def check_links(path: Path) -> None:
             err(f"{rel_path}: broken link to '{target}'")
 
 
-# The words a case may use for the stubbed answers, by version of the standard.
-PRODUCT_ANSWERS = {
-    "1": {"has_access", "no_access", "connection_error"},
-    "2": {"has_access", "no_access", "connection_error", "forbidden", "rate_limited", "server_error", "unreadable"},
-}
-# The keys of 'given' that only some versions know.
-GIVEN_KEYS_SINCE = {"variables": "2"}
+# The words a case may use for the answer of the stubbed product.
+PRODUCT_ANSWERS = {"has_access", "no_access", "connection_error", "forbidden", "rate_limited", "server_error", "unreadable"}
 # The step of the live test that each code result belongs to.
 STEP_RESULTS = {"sign_in": {"sign_in", "either"}, "product_access": {"product_access", "either"}}
 
 
 class Version:
-    """The files of one version of the standard, as sync_cases.py names them."""
+    """The files of the standard, as sync_cases.py names them."""
 
-    def __init__(self, number: str, info: dict) -> None:
-        self.number = number
-        self.spec = info["spec"]
-        self.spec_file = STANDARDS_DIR / f"{info['cases']}.md"
-        self.cases_dir = STANDARDS_DIR / "cases" / info["cases"]
-        self.codes_file = STANDARDS_DIR / info["codes"]
-        self.schemas = list(info["schemas"])
+    def __init__(self, sync: object) -> None:
+        self.spec = "adobe-credentials/" + sync.VERSION.rsplit("-", 1)[1]
+        self.spec_file = STANDARDS_DIR / f"{sync.VERSION}.md"
+        self.cases_dir = STANDARDS_DIR / "cases" / sync.VERSION
+        files = sync.sources()
+        self.codes_file = next(p for p in files if p.name.startswith("codes-"))
+        self.schemas = [p.name.removesuffix(".schema.json") for p in files if p.name.endswith(".schema.json")]
         self.rules: set[str] = set()
         self.level_3: set[str] = set()
         self.codes: dict = {}
 
 
-def load_versions() -> list[Version]:
-    """Read the list of versions from sync_cases.py, so the two scripts agree."""
+def load_version() -> Version | None:
+    """Read the files of the standard from sync_cases.py, so the two scripts agree."""
     path = STANDARDS_DIR / "sync_cases.py"
     spec = importlib.util.spec_from_file_location("sync_cases", path)
     if spec is None or spec.loader is None:
         err("standards/sync_cases.py: cannot be loaded")
-        return []
+        return None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    return [Version(number, info) for number, info in sorted(module.VERSIONS.items())]
+    return Version(module)
 
 
 def check_answer(where: str, given: dict, version: Version) -> None:
@@ -184,8 +179,8 @@ def check_answer(where: str, given: dict, version: Version) -> None:
     if answer is not None and answer != "connection_error" and not well_formed:
         err(f"{where}: 'sign_in_answer' must be 'connection_error' or an object with 'status' and 'body'")
     product = given.get("product_answer")
-    if product is not None and product not in PRODUCT_ANSWERS.get(version.number, set()):
-        err(f"{where}: product answer '{product}' is not a word of version {version.number}")
+    if product is not None and product not in PRODUCT_ANSWERS:
+        err(f"{where}: product answer '{product}' is not a word that cases/README.md explains")
     if product is not None and given.get("command") != "live_test":
         err(f"{where}: 'product_answer' needs the command live_test")
 
@@ -229,9 +224,6 @@ def check_case(where: str, case: dict, version: Version, creds: dict, seen: set[
     command = given.get("command")
     if command is not None and command not in CASE_COMMANDS:
         err(f"{where}: unknown command '{command}'")
-    for key, since in GIVEN_KEYS_SINCE.items():
-        if key in given and int(version.number) < int(since):
-            err(f"{where}: 'given.{key}' is new in version {since}")
     variables = given.get("variables", {})
     if not isinstance(variables, dict) or not all(
         isinstance(k, str) and isinstance(v, str) for k, v in variables.items()
@@ -279,7 +271,7 @@ def check_case(where: str, case: dict, version: Version, creds: dict, seen: set[
             err(f"{where}: {step} code '{code}' belongs to the step '{codes['codes'][code].get('result')}'")
     schema = expect.get("json_schema")
     if schema is not None and schema not in version.schemas:
-        err(f"{where}: shape '{schema}' is not a shape of version {version.number}")
+        err(f"{where}: shape '{schema}' is not a shape that sync_cases.py copies")
 
 
 def strings_in(value: object) -> list[str]:
@@ -422,14 +414,12 @@ def check_version(version: Version) -> int:
 
 
 def check_standards() -> int:
-    """Check the standards folder. Returns the number of cases in all versions."""
+    """Check the standards folder. Returns the number of cases."""
     if not STANDARDS_DIR.is_dir():
         return 0
     for md in sorted(STANDARDS_DIR.rglob("*.md")):
         check_links(md)
-    versions = load_versions()
-    if not versions:
-        err("standards/sync_cases.py: no versions found")
+    version = load_version()
     for schema in sorted((STANDARDS_DIR / "schemas").glob("*.json")):
         data = check_json(schema)
         number = re.search(r"-v([0-9]+)\.schema\.json$", schema.name)
@@ -439,7 +429,7 @@ def check_standards() -> int:
         prefix = f"adobe-credentials/v{number.group(1)}/"
         if not data.get("$id", "").startswith(prefix):
             err(f"{schema.relative_to(ROOT)}: '$id' must start with '{prefix}'")
-    return sum(check_version(version) for version in versions)
+    return check_version(version) if version is not None else 0
 
 
 def main() -> int:
@@ -459,7 +449,7 @@ def main() -> int:
             print(f"  - {e}", file=sys.stderr)
         return 1
 
-    print(f"OK: {len(skill_dirs)} skills, the plugin manifests and {case_count} standard cases in all versions are valid")
+    print(f"OK: {len(skill_dirs)} skills, the plugin manifests and {case_count} standard cases are valid")
     return 0
 
 

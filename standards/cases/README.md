@@ -1,15 +1,10 @@
 # Shared test cases
 
-Each version of the standard has its own folder of cases:
-
-- [`adobe-credentials-v1/`](adobe-credentials-v1/) holds the cases of [version 1](../adobe-credentials-v1.md).
-- [`adobe-credentials-v2/`](adobe-credentials-v2/) holds the cases of [version 2](../adobe-credentials-v2.md).
-
-Each file in a folder holds the cases for one area of the standard. Every tool that looks up a credential runs the cases that apply to it. No case calls Adobe.
+Each file in [`adobe-credentials-v1/`](adobe-credentials-v1/) holds the cases for one area of the [standard](../adobe-credentials-v1.md). Every tool that looks up a credential runs the cases that apply to it. No case calls Adobe.
 
 ## How a tool uses the cases
 
-1. Copy the files into the tool repo with `python3 standards/sync_cases.py <folder in the tool repo> --version 1` or `--version 2`. With no `--version`, the script copies version 1. The script also writes `SOURCE.json`, which records the version, the commit of this repo and a checksum for each file. A tool can see from `SOURCE.json` which revision of the cases it has.
+1. Copy the files into the tool repo with `python3 standards/sync_cases.py <folder in the tool repo>`. The script also writes `SOURCE.json`, which records the version, the commit of this repo and a checksum for each file. A tool can see from `SOURCE.json` which revision of the cases it has.
 2. Keep the line endings of the copied files as LF, e.g., with the line `tests/standard_cases/*.json text eol=lf` in `.gitattributes`. The checksums are of the files with LF line endings, so a checkout on Windows that changes them makes the checksums differ.
 3. Write one test module that reads the files and builds each case in a temporary home and working folder. This module is the tool's adapter. It maps the abstract words in a case to the tool, e.g., `profile_variable` is `AA_PROFILE` in an Analytics tool.
 4. List every case the tool cannot pass yet in the repo's `known-differences.json`. The adapter expects those cases to fail and every other case that it runs to pass. A listed case that starts to pass fails the run, so the list can only get shorter.
@@ -67,7 +62,7 @@ What a tool lists depends on what it does:
 
 These keys are at the top of a case:
 
-- `id` is unique across all files of a version.
+- `id` is unique across all files.
 - `level` is 1, 2 or 3, and `rule` is a rule of that level in the standard.
 - `title` says what the case tests.
 - `products` and `tools`, when present, limit the tools that run the case.
@@ -107,20 +102,17 @@ Other keys of `given`:
 - `network` is `blocked` when the test must fail if the tool opens any network connection.
 - `sign_in_answer` is the answer of the stubbed sign-in service. It is `connection_error`, or an HTTP status with a JSON body.
 - `product_answer` is the answer of the stubbed product. The adapter turns the abstract word into the product's own answer. The words are listed below.
-- `variables` sets environment variables that are not credential fields. It is in version 2 only.
+- `variables` sets environment variables that are not credential fields.
 
 A `live_test` case with no `sources` uses credential A. A tool whose live test takes only a profile puts the credential of the case in a profile.
 
 ### The product answers
 
-These words are in both versions:
+These are the words:
 
 - `has_access` is an answer that shows access, e.g., one Analytics company, or a list of data views.
 - `no_access` is the answer that a product gives a credential without access. For Analytics, it is a discovery answer with no company. For CJA, it is HTTP 403.
 - `connection_error` is no answer, because the connection failed.
-
-These words are in version 2 only:
-
 - `forbidden` is HTTP 403 from the product, for Analytics as well as for CJA.
 - `rate_limited` is HTTP 429 on every try, so the tool's retries do not help.
 - `server_error` is HTTP 503 on every try.
