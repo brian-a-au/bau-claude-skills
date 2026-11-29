@@ -78,7 +78,7 @@ A profile folder holds `config.json`. The two folders are not merged, because an
 
 ### L2.4 A config check that does not call Adobe
 
-Each tool has a command that reports how it would find the credential, without a network call. The command reports these things:
+Each tool that looks up a credential has a command that reports how it would find the credential, without a network call. The command reports these things:
 
 - Every source that supplied a value, with the path of each file.
 - Every source that was skipped because it was partial, with the names of the missing fields.
@@ -96,7 +96,7 @@ The command has a JSON output. The shape is the same in every tool and is in [`s
 Each tool that calls Adobe has a command that tests the credential. The command reports two results separately, because one can pass while the other fails.
 
 - **Sign-in.** The tool asks Adobe's sign-in service for a token.
-- **Product access.** The tool makes one call to the product with that token.
+- **Product access.** The tool calls the product to learn whether the credential can use it. This can be more than one call, e.g., a call that finds the Analytics company and a call that lists its report suites. A tool that uses an Adobe client library may let the library get its own token. The result covers every call that the tool makes for this step.
 
 The command has a JSON output. The shape is in [`schemas/live-test-v1.schema.json`](schemas/live-test-v1.schema.json).
 
@@ -105,7 +105,7 @@ A failed result has a code from the `codes` list in [`codes-v1.json`](codes-v1.j
 ### L2.6 "No access" has one message per product
 
 - **Analytics.** The message says that the credential sees no Analytics company. The fix is to add the credential's technical account to an Analytics product profile in the Admin Console.
-- **CJA.** The message says that the credential cannot reach Customer Journey Analytics. The fix is to add the Customer Journey Analytics API and the Adobe Experience Platform API to the credential, and to add its technical account to a CJA product profile.
+- **CJA.** The message says that the credential cannot reach Customer Journey Analytics. An empty list, e.g., no data views or no audit logs, does not mean that access is missing, because a credential with access can get an empty list. The fix is to add the Customer Journey Analytics API and the Adobe Experience Platform API to the credential, and to add its technical account to a CJA product profile.
 
 ## Level 3: strict lookup
 
@@ -131,4 +131,18 @@ A tool has no built-in scopes. A credential without scopes is an error.
 
 ## Versions of this standard
 
-The version is in the file names. A change that would make a passing tool fail gets a new version number, and the old files stay.
+The version is in the file names. A change that would make a passing tool fail gets a new version number, and the old files stay. Version 2 is in [`adobe-credentials-v2.md`](adobe-credentials-v2.md).
+
+## Changes to version 1
+
+These changes fix faults that the tool repos found. None of them makes a passing tool fail.
+
+2026-11-29:
+
+- The made-up secrets in `fixtures.json` and in case mask-005 no longer hold words such as "secret" and "credential". The old secrets shared runs of 4 characters with labels that every tool prints, so a tool could not test rule L1.1 without a workaround.
+- The cases lookup-012, partial-007, partial-008 and forms-003 have the new key `until_rule`. A tool that already meets the named Level 3 rule skips the case.
+- Rule L2.4 now says that it applies to each tool that looks up a credential.
+- Rule L2.5 now says that the product access result can cover more than one call.
+- Rule L2.6 now says that an empty list from CJA does not mean that access is missing.
+- The config check shape has an optional `warnings` list, and `missing` in each problem and notice. The live test shape has an optional `problems` list. An entry under `not_applicable` in `known-differences.json` can name its `cases`.
+- [`cases/README.md`](cases/README.md) now explains every word that the cases use, and what a tool lists when it has no config check or no live test.

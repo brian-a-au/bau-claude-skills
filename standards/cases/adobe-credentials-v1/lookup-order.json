@@ -251,6 +251,7 @@
       "id": "lookup-012",
       "level": 2,
       "rule": "L2.4",
+      "until_rule": "L3.1",
       "title": "Until Level 3 applies, different complete credentials in .env and the config file give a notice",
       "given": {
         "sources": {
