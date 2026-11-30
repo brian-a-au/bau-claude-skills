@@ -187,12 +187,16 @@ A review of the first tool releases against version 1 found these faults. A fix 
 3. **The live test shape cannot describe a run with no credential.** The shape requires `source` and its `kind`, and no `kind` means that no source was found. aa-health-duckdb and cja-audit-log-monitor print no live test JSON when they find no credential. Until a later version settles this, a live test that finds no credential may print no JSON. It reports the error `no_credential` as it reports its other errors, with its usual exit code.
 4. **The text on when a notice prints disagrees.** The section on Level 3 says that a command prints each notice of a lookup once per run. Rule L3.4 says that a tool prints `dotenv_value_replaced` each time it fills in a value from `.env`. Until a later version settles this, a tool may print `dotenv_value_replaced` once per run, or once for each value that it fills in. Both pass the cases.
 5. **The levels section promises more than `known-differences.json` asks.** The section on the levels says that every tool meets Levels 1 and 2 in its next release. `known-differences.json` lets a difference have no `planned` release, and nothing stops a tool from listing a Level 1 or Level 2 rule there. Until a later version settles this, a tool lists every Level 1 or Level 2 rule that it does not meet yet, with `planned` when it has a release in mind. An entry without `planned` is an open difference.
-6. **Five codes have no case.** No case expects these codes:
+6. **Nine codes have no case.** No case expects these codes:
    - `wrong_org` under `codes`.
    - `profile_and_config_both_given` under `notices`. Case lookup-003 tests only the error of the same name.
    - `profile_variable_not_used` under `notices`.
    - `plain_variables_not_used` under `notices`.
    - `default_scopes_used` under `notices`.
+   - `variable_name_case` under `notices`. Fault 11 says more about it.
+   - `config_file_not_read` under `notices`.
+   - `dotenv_in_parent_folder` under `notices`. Case lookup-008 tests only the rule of L3.1 that a `.env` file in a parent folder is not read.
+   - `dotenv_sets_profile_variable` under `notices`. Case lookup-009 tests only the rule of L3.1 that `.env` cannot set the profile variable.
 
    Until a later version adds cases, a tool that can detect one of these uses the code as the codes file says, and tests it in its own tests.
 7. **Rule L2.4 names JSON, but one tool's config file is YAML.** Rule L2.4 and the meaning of `file_unreadable` say "not valid JSON". The config file of cja-audit-log-monitor is YAML or JSON. Until a later version settles this, a config file in another format, e.g., YAML, is `file_unreadable` when the reader of that format cannot read it, or when it does not hold one mapping. The text of a `not_json` source in the cases is not valid YAML either, so the cases hold for such a tool.
@@ -216,6 +220,10 @@ These changes record what a review of the first tool releases against version 1 
 - The new section "Known faults of version 1" lists the faults that a later version settles, and says what a tool does until then.
 - Rule L2.2 now says that the variable names are upper case, in the environment and in `.env`, and that a name in another case is not one of these variables. No case tests it.
 - The section on Level 3 now says that a tool that still reads a name in another case prints the notice `variable_name_case`, until the release that it names stops reading such names. The codes file has the new notice `variable_name_case`.
+- The codes file has three new notices for rule L3.1, which a tool prints until it applies the lookup order. No case tests them.
+  - `config_file_not_read` is for a file given with `--config` that the tool does not read, because the environment variables win.
+  - `dotenv_in_parent_folder` is for a credential that comes from a `.env` file in a parent folder of the working folder.
+  - `dotenv_sets_profile_variable` is for a `.env` file that sets the profile variable, when the tool uses that profile.
 - [`cases/README.md`](cases/README.md) now advises an adapter to check why a listed case fails.
 
 ### 2026-11-29, second round
