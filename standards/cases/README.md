@@ -15,6 +15,8 @@ Each file in [`adobe-credentials-v1/`](adobe-credentials-v1/) holds the cases fo
 3. Write one test module that reads the files and builds each case in a temporary home and working folder. This module is the tool's adapter. It maps the abstract words in a case to the tool, e.g., `profile_variable` is `AA_PROFILE` in an Analytics tool.
 4. List every case the tool cannot pass yet in the repo's `known-differences.json`. The adapter expects those cases to fail and every other case that it runs to pass. A listed case that starts to pass fails the run, so the list can only get shorter.
 
+   Check how a listed case fails, too. An adapter that counts any failed check of a listed case as the expected failure hides a new fault, e.g., a crash or a wrong source, because the run still passes. Have the adapter check that the case fails in the way that its entry describes, e.g., that the tool gives the result that the summary names, and fail the run when it fails in another way.
+
 ## When a tool skips a case
 
 A tool skips a case in these situations:
