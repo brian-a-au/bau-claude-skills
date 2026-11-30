@@ -1,0 +1,44 @@
+{
+  "schema": "adobe-credentials/v1/config-check",
+  "tool": "example-tool",
+  "tool_version": "0.0.1",
+  "product": "cja",
+  "ok": true,
+  "profile": "prod",
+  "sources": [
+    {
+      "kind": "keychain",
+      "name": "profile prod",
+      "path": "~/.cja/orgs/prod/config.json",
+      "used": true,
+      "fields": [
+        "org_id",
+        "client_id",
+        "secret",
+        "scopes"
+      ],
+      "skipped": null
+    },
+    {
+      "kind": "environment",
+      "name": "environment variables",
+      "path": null,
+      "used": false,
+      "fields": [
+        "org_id",
+        "client_id"
+      ],
+      "skipped": "lower_priority"
+    }
+  ],
+  "credential": {
+    "org_id": "A1B2C3D4E5F6A7B8C9D0E1F2@AdobeOrg",
+    "client_id": "aaaa****4444",
+    "secret_set": true,
+    "scopes": "openid,AdobeID,additional_info.projectedProductContext",
+    "sandbox": null
+  },
+  "problems": [],
+  "notices": [],
+  "warnings": []
+}

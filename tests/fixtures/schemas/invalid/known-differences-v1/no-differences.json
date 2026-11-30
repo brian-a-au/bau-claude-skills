@@ -1,0 +1,14 @@
+{
+  "spec": "adobe-credentials/v1",
+  "tool": "example-tool",
+  "tool_version": "0.0.1",
+  "not_applicable": [
+    {
+      "rule": "L1.1",
+      "reason": "The tool starts no child process.",
+      "cases": [
+        "mask-009"
+      ]
+    }
+  ]
+}

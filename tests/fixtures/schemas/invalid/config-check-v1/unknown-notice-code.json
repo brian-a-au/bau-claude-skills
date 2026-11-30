@@ -1,0 +1,52 @@
+{
+  "schema": "adobe-credentials/v1/config-check",
+  "tool": "example-tool",
+  "tool_version": "0.0.1",
+  "product": "aa",
+  "ok": false,
+  "profile": null,
+  "sources": [
+    {
+      "kind": "environment",
+      "used": false,
+      "fields": [
+        "org_id",
+        "client_id"
+      ],
+      "skipped": "partial",
+      "missing": [
+        "secret",
+        "scopes"
+      ]
+    }
+  ],
+  "credential": {
+    "org_id": null,
+    "client_id": null,
+    "secret_set": false,
+    "scopes": null
+  },
+  "problems": [
+    {
+      "code": "partial_source",
+      "message": "The environment variables lack SECRET and SCOPES.",
+      "missing": [
+        "secret",
+        "scopes"
+      ]
+    }
+  ],
+  "notices": [
+    {
+      "code": "made_up_notice",
+      "message": "A value in .env holds ${NAME}.",
+      "field": "scopes"
+    }
+  ],
+  "warnings": [
+    {
+      "code": "file_readable_by_others",
+      "message": "Others can read the file."
+    }
+  ]
+}
