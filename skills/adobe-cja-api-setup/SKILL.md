@@ -42,14 +42,14 @@ Collect these four values from the OAuth Server-to-Server credential:
 |------------|-------|---------|
 | Organization ID | Project overview | `ABC123DEF456@AdobeOrg` |
 | Client ID | Credential details | `cm1234567890abcdef...` |
-| Client Secret | "Retrieve client secret" | `p8e-XXXX...` |
+| Client Secret | "Retrieve client secret" | `YOUR_CLIENT_SECRET` |
 | Scopes | Credential scopes | space/comma-separated scope string |
 
 Copy the scopes string exactly as shown. Editing it causes `invalid_scope`.
 
 ## Configuration methods
 
-`cja_auto_sdr` reads credentials from environment variables, a `.env` file, or `config.json` (env vars take precedence). Field names are the same everywhere: `ORG_ID`, `CLIENT_ID`, `SECRET`, `SCOPES`.
+`cja_auto_sdr` looks for credentials in this order: a profile (`--profile NAME` or `CJA_PROFILE`), then environment variables, then `config.json` or the file given with `--config-file`. Since 3.14.0 it loads the nearest `.env` file into the environment, from the working folder or a parent folder, so a `.env` file counts as environment variables. Field names are the same everywhere: `ORG_ID`, `CLIENT_ID`, `SECRET`, `SCOPES`. The files use the same names in lower case.
 
 ```json
 // config.json
@@ -69,6 +69,8 @@ export SECRET="YOUR_CLIENT_SECRET"
 export SCOPES="openid,AdobeID,read_organizations,additional_info.projectedProductContext"
 ```
 
+For several orgs, `cja_auto_sdr --profile-add NAME` writes `~/.cja/orgs/NAME/config.json`, with mode 0600. A profile name starts with a letter or a digit, has 64 characters or fewer, and holds letters, digits, dots, underscores and hyphens. `cja-audit-log-monitor` 0.1.6 and newer reads the same profiles with `--profile NAME`. Its own order differs, so see the `cja-audit-log-monitor` skill. Both tools warn when the group or other users can read a credential file. Run `chmod 600` on it.
+
 Never commit credentials. Add `config.json` and `.env` to `.gitignore`. Use a secrets store in CI.
 
 ## Top errors
@@ -80,5 +82,7 @@ Never commit credentials. Add `config.json` and `.env` to `.gitignore`. Use a se
 | `unauthorized_client` | OAuth S2S not the selected auth type | Confirm the credential is OAuth Server-to-Server |
 | `403 Forbidden` | Service account not on a required product profile, or AEP API missing | Add both CJA + AEP APIs; assign product profiles; wait 5-10 min |
 | `401 Unauthorized` | Expired token or regenerated credentials | Confirm Org ID and current Secret |
+
+Check the setup with `cja_auto_sdr --show-config`, which shows the source and the masked client ID with no call to Adobe. Then run `cja_auto_sdr --profile-test NAME`. It reports sign-in and the data views call apart, and `--format json` names a failure with a code, e.g., `bad_secret` or `no_product_access`.
 
 For the full error catalog, product-profile detail, and a step-by-step troubleshooting checklist, see [reference.md](reference.md).

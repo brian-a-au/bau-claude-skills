@@ -44,7 +44,7 @@ Collect these four values from the OAuth Server-to-Server credential:
 |------------|-------|---------|
 | Organization ID | Project overview | `ABC123DEF456@AdobeOrg` |
 | Client ID | Credential details | `cm1234567890abcdef...` |
-| Client Secret | "Retrieve client secret" | `p8e-XXXX...` |
+| Client Secret | "Retrieve client secret" | `YOUR_CLIENT_SECRET` |
 | Scopes | Credential scopes | comma-separated scope string |
 
 ## Scopes
@@ -68,7 +68,7 @@ If your org's IMS rules require the recommended scopes for the endpoints this to
 
 ## Configuration methods
 
-`aa_auto_sdr` resolves credentials in this order: `--profile` first, then environment variables, then a `.env` file, then `config.json`. Field names are the same everywhere: `ORG_ID`, `CLIENT_ID`, `SECRET`, `SCOPES`.
+`aa_auto_sdr` resolves credentials in this order: `--profile` or `--config PATH` first, then the `AA_PROFILE` variable, then environment variables, then a `.env` file in the working folder, then `config.json` in the working folder. It takes all four fields from one source. Field names are the same everywhere: `ORG_ID`, `CLIENT_ID`, `SECRET`, `SCOPES`. The files use the same names in lower case.
 
 ```json
 // config.json
@@ -88,7 +88,7 @@ export SECRET="YOUR_CLIENT_SECRET"
 export SCOPES="openid,AdobeID,read_organizations,additional_info.projectedProductContext,additional_info.job_function"
 ```
 
-For named profiles, `aa_auto_sdr --profile-add NAME` captures these interactively into `~/.aa/orgs/NAME/config.json`. Never commit credentials. Add `config.json` and `.env` to `.gitignore`. Use a secrets store in CI.
+For named profiles, `aa_auto_sdr --profile-add NAME` captures these interactively into `~/.aa/orgs/NAME/config.json`, with mode 0600. A profile name starts with a letter or a digit, has 64 characters or fewer, and holds letters, digits, dots, underscores and hyphens. `ahd` (aa-health-duckdb) reads the same profiles. Its own order differs until version 0.2.0, so see the `aa-health-duckdb` skill. Both tools warn when the group or other users can read a credential file. Run `chmod 600` on it. Never commit credentials. Add `config.json` and `.env` to `.gitignore`. Use a secrets store in CI.
 
 ## Top errors
 
@@ -100,4 +100,4 @@ For named profiles, `aa_auto_sdr --profile-add NAME` captures these interactivel
 | `403` or empty report suites/dimensions/metrics | Integration not on an Adobe Analytics product profile, or a recommended scope missing | Assign the Analytics product profile; add `read_organizations` and `additional_info.job_function`; wait 5-10 min |
 | `401 Unauthorized` | Expired token or regenerated credentials | Confirm Org ID and current Secret |
 
-Verify with `aa_auto_sdr --validate-config` and `aa_auto_sdr --list-reportsuites`. For the full error catalog and a troubleshooting checklist, see [reference.md](reference.md).
+Verify with `aa_auto_sdr --show-config`, which shows the source and the masked client ID with no call to Adobe. Then run `aa_auto_sdr --profile-test NAME` or `aa_auto_sdr --list-reportsuites`. `--profile-test` reports sign-in and the company check apart, and `--format json` names a failure with a code, e.g., `bad_secret` or `no_product_access`. For the full error catalog and a troubleshooting checklist, see [reference.md](reference.md).

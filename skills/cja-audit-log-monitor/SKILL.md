@@ -15,7 +15,7 @@ Guide for the [`cja-audit-log-monitor`](https://github.com/brian-a-au/cja-audit-
 - Writing or testing alert rules, and sending alerts to Slack or a webhook.
 - Scanning for anomalies on a schedule.
 
-For the full flag tables, the anomaly checks and the notification fields, see [reference.md](reference.md). For the Adobe credential, the `adobe-cja-api-setup` skill covers the Developer Console steps. This tool uses the same OAuth Server-to-Server credential as `cja_auto_sdr`, but it reads it from its own places (below).
+For the full flag tables, the anomaly checks and the notification fields, see [reference.md](reference.md). For the Adobe credential, the `adobe-cja-api-setup` skill covers the Developer Console steps. This tool uses the same OAuth Server-to-Server credential as `cja_auto_sdr`. Since 0.1.6 it can read the same profiles in `~/.cja/orgs/`, and it also has places of its own (below).
 
 ## Command shape
 
@@ -27,7 +27,7 @@ cja-audit-log-monitor cli <command> [flags]    # run a CLI command
 cja-audit-log-monitor -c ./config.yaml cli list   # global flags go BEFORE cli
 ```
 
-Global flags (`-v`, `-c PATH`, `--version`) go before `cli` or `tui`. `cja-audit-log-monitor cli verify -v` is wrong. Write `cja-audit-log-monitor -v cli verify`.
+Global flags (`-v`, `-c PATH`, `--profile NAME`, `--version`) go before `cli` or `tui`. `cja-audit-log-monitor cli verify -v` is wrong. Write `cja-audit-log-monitor -v cli verify`.
 
 ## Install and credentials
 
@@ -35,7 +35,17 @@ Global flags (`-v`, `-c PATH`, `--version`) go before `cli` or `tui`. `cja-audit
 uv tool install cja-audit-log-monitor     # or: pipx install cja-audit-log-monitor
 ```
 
-Needs Python 3.11 or newer. Credentials come from, in order: environment variables, a `.env` file in the current folder, then the config file. The names have no prefix:
+Needs Python 3.11 or newer. The tool uses the first of these places that holds any of the four credential fields:
+
+1. `--profile NAME`, or a `-c` config file that holds credential fields. You cannot give both.
+2. The profile named in `CJA_PROFILE`.
+3. The environment variables.
+4. A `.env` file in the current folder. The tool does not look in parent folders.
+5. The default config file.
+
+A profile is `~/.cja/orgs/NAME/config.json`, the folder that `cja_auto_sdr` uses. The tool reads profiles and never writes them. A profile name starts with a letter or a digit, has 64 characters or fewer, and holds letters, digits, dots, underscores and hyphens.
+
+Since 0.1.6, the four fields always come from one place. A place that holds only some of them is an error that names the missing fields, and the tool does not go on to a lower place. An empty value, e.g., `SECRET=`, counts as not set. A `${NAME}` in `.env` is read as written. The tool has no built-in scopes, so `SCOPES` must be set. The variable names have no prefix:
 
 ```bash
 ORG_ID=YOUR_ORG_ID@AdobeOrg
@@ -47,10 +57,19 @@ SCOPES=openid,AdobeID,read_organizations,additional_info.projectedProductContext
 Copy `SCOPES` exactly as the Developer Console shows it. The Developer Console project needs both the Customer Journey Analytics API and the Experience Platform API.
 
 ```bash
-cja-audit-log-monitor cli verify          # logs in, makes one call, prints the log count
+cja-audit-log-monitor cli verify          # signs in, then fetches one entry, and reports the two steps
 cja-audit-log-monitor cli init            # writes the config file (see below)
-cja-audit-log-monitor cli config          # shows settings in use and the config path
+cja-audit-log-monitor cli config          # shows settings, the config path and where the credential comes from
 ```
+
+`cli config` makes no network call. It shows the client ID as its first 4 and last 4 characters, e.g., `aaaa****4444`, and the secret only as `****`. It exits 0 when it finds a credential with no problem, and 1 when not. `cli config -F json` writes the `adobe-credentials/v1/config-check` JSON, also when it exits 1. A file that the tool cannot use is the problem `file_unreadable`, and no credential at all is `no_credential`.
+
+`cli verify -F json` writes the `adobe-credentials/v1/live-test` JSON with a `sign_in` result and a `product_access` result. The old keys `connected`, `authenticated` and `error` are gone. A failed step has one of these codes:
+
+- `bad_client_id`, `bad_secret`, `scopes_rejected` or `sign_in_failed` at sign-in. A 429 or 5xx answer at sign-in is `sign_in_failed`, and you can wait a few minutes and try again.
+- `no_product_access` when the audit log API answers 401 or 403.
+- `product_check_failed` when the API answers, but the answer does not show whether the credential has access, e.g., a 503 after the retries.
+- `unreachable` when no answer came, at either step.
 
 `cli init` writes to the `-c` path, else `CJA_CONFIG_PATH`, else `~/.cja-audit-log-monitor/config.yaml`. If the file exists, it asks before it replaces it. Do not run `init` over an existing config without asking the user. If you write the config by hand, run `chmod 600` on it, or the tool warns on every run.
 

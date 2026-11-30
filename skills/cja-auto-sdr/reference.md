@@ -1,6 +1,6 @@
 # cja-auto-sdr reference
 
-Full flag matrix for the `cja_auto_sdr` CLI. Verified 2026-09-22. The command is `cja_auto_sdr`; the PyPI package is `cja-auto-sdr`.
+Full flag matrix for the `cja_auto_sdr` CLI. Verified 2026-09-22. The credential parts were checked against 3.14.0 on 2026-11-29. The command is `cja_auto_sdr`; the PyPI package is `cja-auto-sdr`.
 
 ## Install
 
@@ -13,23 +13,33 @@ pip install cja-auto-sdr              # pip
 git clone https://github.com/brian-a-au/cja_auto_sdr.git && cd cja_auto_sdr && uv sync
 ```
 
-Python 3.14+.
+Python 3.11+.
 
 ## Credentials
 
-Precedence: environment variables > `.env` (from `.env.example`) > `config.json` (from `config.json.example`).
+Precedence: profile (`--profile` or `CJA_PROFILE`) > environment variables > config file (`--config-file PATH`, also `--config PATH`, or `config.json`). Every install loads the nearest `.env` file (working folder, then each parent folder) into the environment, and a variable that is already set keeps its value. `PYTHON_DOTENV_DISABLED=1` turns this off. Inside a profile, the profile's `.env` file overrides its `config.json` key by key.
 
 Fields: `ORG_ID` (`YOUR_ORG_ID@AdobeOrg`), `CLIENT_ID`, `SECRET`, `SCOPES`. Developer Console project must include both CJA API and AEP API. See the `adobe-cja-api-setup` skill.
 
-Profiles stored in `~/.cja-auto-sdr/profiles/`.
+Profiles stored in `~/.cja/orgs/<name>/` (`config.json` and an optional `.env`). `CJA_HOME` moves `~/.cja`. A profile name starts with a letter or a digit, has 64 characters or fewer, and holds letters, digits, dots, underscores and hyphens. New profile folders get mode 0700, and `config.json` gets mode 0600.
 
 | Flag | Purpose |
 |------|---------|
 | `--profile NAME` | Use a named profile |
-| `--profile-add` | Create a profile interactively |
-| `--profile-test` | Validate a profile's credentials |
+| `--profile-add NAME` | Create a profile interactively |
+| `--profile-test NAME` | Live test: sign-in, then the data views call. `--format json` for the `adobe-credentials/v1/live-test` JSON. Exit 0 when both pass, 1 when not |
+| `--profile-list` / `--profile-show NAME` | List profiles, or show one with the client ID masked |
+| `--profile-import NAME FILE` | Import a profile (with `--profile-overwrite` to replace) |
+| `--show-config` | Where the credential comes from, no API call. `--format json` for the `adobe-credentials/v1/config-check` JSON. Exit 0 when ready, 1 when not |
+| `--config-status` / `--config-json` | Older status report, without an API call. Its output is unchanged |
 | `--sample-config` | Print a config.json template |
 | `--validate-config` | Verify credentials and connectivity |
+
+The client ID is masked everywhere as the first 4 characters, `****` and the last 4 characters, e.g., `1234****cdef`.
+
+Live test codes: `bad_client_id`, `bad_secret`, `scopes_rejected` and `sign_in_failed` at sign-in. `no_product_access` (CJA answered HTTP 401 or 403), `product_check_failed` (CJA answered, but the answer shows neither access nor missing access) and `unreachable` (no answer) for the data views call. HTTP 429 or a 5xx status at sign-in is always `sign_in_failed`. Config check problems include `file_unreadable` (a file that is missing, is not valid JSON or is not one JSON object) and `no_credential`.
+
+Notices start with `Notice [code]:` on stderr and never change the result or the exit code. They say what release 3.15.0 will change: `dotenv_and_config_differ`, `partial_source_skipped`, `mixed_sources`, `profile_and_config_both_given` and `dotenv_value_replaced`. 3.15.0 will apply one strict lookup order. In it, `--profile` with `--config-file` will be an error, and each `.env` value will be read as written. The warning `file_readable_by_others` asks you to run `chmod 600` on a credential file.
 
 ## Generation and discovery
 
@@ -74,7 +84,7 @@ Positional list or `--batch dv_1 dv_2 dv_3`; `--workers N` (1-256, auto-tuned); 
 
 ## Quality and validation
 
-`--skip-validation`; `--fail-on-quality CRITICAL|HIGH|MEDIUM|LOW` (exit 1 if breached); `--quality-report json|excel|markdown`.
+`--skip-validation`; `--fail-on-quality CRITICAL|HIGH|MEDIUM|LOW|INFO` (exit 2 if breached); `--quality-report json|excel|markdown`.
 
 ## Diff and snapshots
 
@@ -114,9 +124,10 @@ Diff modifiers: `--auto-snapshot`, `--keep-last N` (default 30), `--auto-prune`,
 | Code | Meaning |
 |------|---------|
 | 0 | Success |
-| 1 | General error or quality threshold breach (`--fail-on-quality`) |
-| 2 | Policy threshold exceeded (`--fail-on-threshold`) |
+| 1 | General error |
+| 2 | Policy threshold exceeded (`--fail-on-threshold`), quality gate breached (`--fail-on-quality`), diff found changes, or bad command line |
 | 3 | Diff warn threshold exceeded |
+| 130 | Stopped with Ctrl-C |
 
 ## Environment variables
 

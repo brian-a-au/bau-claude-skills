@@ -38,9 +38,16 @@ some-command | sdr-visualizer -       # stdin
 ```bash
 sdr-visualizer --rsid prod_us         # live AA mode via aa_auto_sdr
 sdr-visualizer --dataview dv_prod     # live CJA mode via cja_auto_sdr
+sdr-visualizer --dataview dv_prod --profile client-a   # pass a profile to the generator
 ```
 
-`sdr-visualizer` stores no credentials of its own. Live modes rely on the upstream generator's credentials (see `adobe-analytics-api-setup` for Adobe Analytics or `adobe-cja-api-setup` for CJA).
+`sdr-visualizer` stores no credentials of its own. Live modes rely on the upstream generator's credentials (see `adobe-analytics-api-setup` for Adobe Analytics or `adobe-cja-api-setup` for CJA). Since 1.3.0, `--profile NAME` passes the profile name to the generator, which reads it from `~/.cja/orgs` or `~/.aa/orgs`. A profile name starts with a letter or a digit, has 64 characters or fewer, and holds letters, digits, dots, underscores and hyphens.
+
+The generator runs in the folder where you run `sdr-visualizer`. `cja_auto_sdr` 3.14.0 and newer reads a `.env` file from that folder or from a parent folder. `aa_auto_sdr` 1.26.0 and newer reads a `.env` file from that folder. Such a file can change the credential that the generator uses.
+
+With `--collect-workspace-usage`, `--profile` is read by sdr-visualizer itself. That lookup does not read `.env`.
+
+sdr-visualizer 1.3.0 names `cja_auto_sdr` 3.14.0 and `aa_auto_sdr` 1.26.0 as the newest tested generator versions. A snapshot from a newer generator gives a warning, and the warning never fails a valid snapshot.
 
 ## Changes and Trend views
 
@@ -60,7 +67,8 @@ sdr-visualizer a.json --compare-to b.json --allow-instance-mismatch
 | `--color-pack default\|ADBE\|OMTR\|BLUE` | Presentation palette |
 | `--exclude-orphans` | Keep only referenced components |
 | `--max-graph-nodes N` | Override the 1,000-node render threshold |
-| `--platform cja\|aa` | Override platform auto-detection |
+| `--profile NAME` | Credential profile for the live generator and for Workspace usage collection |
+| `--platform cja\|aa` | Override platform auto-detection. `--p` is no longer short for it, so write `--pl` or the full name |
 | `--at TIMESTAMP` | Pick the snapshot closest to a timestamp |
 | `--quiet` | Suppress informational output |
 | `--version` | Print version |
@@ -72,6 +80,7 @@ Visualizes AEP dataset connections into CJA:
 ```bash
 cja_auto_sdr --list-datasets --format json --output - > discovery.json
 cja-lineage --saved discovery.json --output lineage.html
+cja-lineage --live --profile client-a --output lineage.html   # run cja_auto_sdr directly
 ```
 
 ## Output and exit codes

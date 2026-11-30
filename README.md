@@ -72,7 +72,9 @@ The two monitoring skills wrap these tools. They do not use SDR snapshots. Each 
 
 ## Standards
 
-The [`standards/`](standards/) folder holds the rules that these tools share. The first one is the [Adobe credentials standard](standards/adobe-credentials-v1.md). It says how a tool finds, checks, shows and protects an Adobe credential, and it comes with shared test cases that each tool runs. The standard is a target, and each tool repo lists the rules it does not meet yet.
+The [`standards/`](standards/) folder holds the rules that these tools share. The first one is the [Adobe credentials standard](standards/adobe-credentials-v1.md). It says how a tool finds, checks, shows and protects an Adobe credential, and it comes with shared test cases that each tool runs. The standard is a target, and each tool repo lists the rules it does not meet yet in its `known-differences.json` file.
+
+Level 3 of the standard is one strict order for the credential lookup. `cja-audit-log-monitor` applies it since 0.1.6. `aa_auto_sdr` 1.26.0, `cja_auto_sdr` 3.14.0 and `ahd` 0.1.23 do not apply it yet. They print a notice when Level 3 would give a different result, and they plan to apply it in 1.27.0, 3.15.0 and 0.2.0. Those releases can change which credential a tool uses.
 
 ## Installation
 
@@ -123,7 +125,7 @@ cp -r skills/* ~/.claude/skills/
 
 The skills themselves only need Claude Code. Nothing else is required to read the concepts or follow the setup steps.
 
-The SDR command line tools that the skills drive need Python 3.14 or newer. Each tool is a separate package on PyPI. Install them with [uv](https://docs.astral.sh/uv/), which is the recommended way:
+The SDR command line tools that the skills drive need Python 3.11 or newer. Each tool is a separate package on PyPI. Install them with [uv](https://docs.astral.sh/uv/), which is the recommended way:
 
 | Tool | Install |
 | ---- | ------- |
@@ -136,4 +138,4 @@ The SDR command line tools that the skills drive need Python 3.14 or newer. Each
 
 You do not need every tool. Install only the ones you plan to use. If you prefer pip, run `pip install` with the same package name, for example `pip install aa-auto-sdr`.
 
-The tools read live data from Adobe, so they need OAuth Server to Server credentials. Set these up once with the `adobe-analytics-api-setup` skill for Adobe Analytics, or the `adobe-cja-api-setup` skill for CJA. `ahd` reads the same profiles as `aa_auto_sdr`. `cja-audit-log-monitor` reads the same kind of credential as `cja_auto_sdr`, from environment variables or a `.env` file.
+The tools read live data from Adobe, so they need OAuth Server to Server credentials. Set these up once with the `adobe-analytics-api-setup` skill for Adobe Analytics, or the `adobe-cja-api-setup` skill for CJA. `ahd` reads the same profiles as `aa_auto_sdr`, in `~/.aa/orgs/`. `cja-audit-log-monitor` reads the same profiles as `cja_auto_sdr`, in `~/.cja/orgs/`. It can also read environment variables, a `.env` file or its config file. `sdr-grader` and `sdr-visualizer` pass `--profile NAME` to the generator they run.

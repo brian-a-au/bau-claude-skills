@@ -25,24 +25,49 @@ uvx cja-auto-sdr --list-dataviews     # run once without installing
 pip install cja-auto-sdr              # pip alternative
 ```
 
-Requires Python 3.14+. The CLI command is `cja_auto_sdr` (underscore). For clustering, env, completion, and Notion support: `uv tool install "cja-auto-sdr[full]"`.
+Requires Python 3.11+. The CLI command is `cja_auto_sdr` (underscore). For clustering, env, completion, and Notion support: `uv tool install "cja-auto-sdr[full]"`.
 
-Credentials come from environment variables, a `.env` file, or `config.json` (env vars win). Fields: `ORG_ID` (`...@AdobeOrg`), `CLIENT_ID`, `SECRET`, `SCOPES`. The Developer Console project needs both the CJA API and the AEP API. Generate a template with `cja_auto_sdr --sample-config`.
+The tool looks for the credential in this order:
 
-For multiple orgs, use profiles (stored in `~/.cja-auto-sdr/profiles/`):
+1. A profile, from `--profile NAME` or `CJA_PROFILE`.
+2. The environment variables.
+3. The config file, from `--config-file PATH` or `./config.json`. `--config` is a second name for `--config-file`.
+
+Since 3.14.0, every install loads the nearest `.env` file into the environment. The tool looks in the working folder first and then in each parent folder. A variable that is already set keeps its value. So a `.env` file can set the credential variables, and it can also set `CJA_PROFILE`. Set `PYTHON_DOTENV_DISABLED=1` to stop this. Fields: `ORG_ID` (`...@AdobeOrg`), `CLIENT_ID`, `SECRET`, `SCOPES`. The Developer Console project needs both the CJA API and the AEP API. Generate a template with `cja_auto_sdr --sample-config`.
+
+For multiple orgs, use profiles (stored in `~/.cja/orgs/<name>/`, or in `$CJA_HOME/orgs/` when `CJA_HOME` is set). A profile name starts with a letter or a digit and has 64 characters or fewer. It holds letters, digits, dots, underscores and hyphens.
 
 ```bash
 cja_auto_sdr --profile-add client-a   # create interactively
 cja_auto_sdr --profile client-a --list-dataviews
-cja_auto_sdr --profile-test client-a
+cja_auto_sdr --profile-test client-a  # sign-in, then the data views call
 ```
+
+The tool creates a new profile folder with mode 0700 and writes `config.json` in it with mode 0600. When the group or other users can read a credential file, the tool prints the warning `file_readable_by_others`. Run `chmod 600` on that file.
 
 ## Verify setup
 
 ```bash
+cja_auto_sdr --show-config            # where the credential comes from, no API call
 cja_auto_sdr --validate-config        # check credentials and connectivity
 cja_auto_sdr --list-dataviews         # list accessible Data Views
 ```
+
+`--show-config` lists every source that holds a value, with the path of each file. It shows the client ID as its first 4 characters, `****`, and its last 4 characters, and it never shows the secret. It exits 0 when the credential is ready to use and 1 when it is not. Add `--format json` for the JSON shape `adobe-credentials/v1/config-check`. A file that the tool cannot use, e.g., a config file that is not valid JSON, is the problem `file_unreadable`. When no source gives a credential, the problem is `no_credential`.
+
+`--profile-test NAME` reports sign-in and the data views call as two results. It exits 0 when both pass and 1 when one fails. Add `--format json` for the JSON shape `adobe-credentials/v1/live-test`. A failed result has one of these codes:
+
+- `bad_client_id`, `bad_secret`, `scopes_rejected` or `sign_in_failed` at sign-in. HTTP 429 or a 5xx status at sign-in is always `sign_in_failed`, and you can wait a few minutes and try again.
+- `no_product_access` when CJA answers HTTP 401 or 403. Add the CJA API and the AEP API to the credential, and add its technical account to a CJA product profile.
+- `product_check_failed` when CJA answers, but the answer shows neither access nor missing access, e.g., HTTP 503 after the retries.
+- `unreachable` when no answer came, at either step.
+
+Release 3.15.0 will use one strict lookup order. Until then, the tool prints a line on stderr that starts with `Notice [code]:` when 3.15.0 would act differently in your setup. A notice never changes the result or the exit code. These are two of the notices:
+
+- `partial_source_skipped` means that the environment variables hold only part of a credential, so the tool skipped them. The tool also prints it when a source has every field except the scopes. It then still uses that source, so sign-in cannot start.
+- `dotenv_value_replaced` means that a `.env` value holds `${NAME}` and python-dotenv replaced it. 3.15.0 will read each value in `.env` as written.
+
+`--profile` together with `--config-file` uses the profile and prints the notice `profile_and_config_both_given`. In 3.15.0 it will be an error.
 
 ## Generate
 
@@ -80,11 +105,11 @@ cja_auto_sdr dv_12345 --format notion --notion-create-database   # first-time No
 ## Quality gates for CI
 
 ```bash
-cja_auto_sdr dv_12345 --fail-on-quality HIGH              # exit 1 if HIGH or worse
+cja_auto_sdr dv_12345 --fail-on-quality HIGH              # exit 2 if HIGH or worse
 cja_auto_sdr --diff dv_prod dv_staging --warn-threshold 10
 ```
 
-Exit codes: `0` success, `1` error or quality breach, `2` policy threshold exceeded, `3` diff warn threshold exceeded.
+Exit codes: `0` success, `1` error, `2` a policy or quality gate failed, a diff found changes, or the command line was wrong, `3` diff warn threshold exceeded.
 
 ## Common troubleshooting
 
