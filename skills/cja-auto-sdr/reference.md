@@ -84,7 +84,7 @@ Positional list or `--batch dv_1 dv_2 dv_3`; `--workers N` (1-256, auto-tuned); 
 
 ## Quality and validation
 
-`--skip-validation`; `--fail-on-quality CRITICAL|HIGH|MEDIUM|LOW|INFO` (exit 2 if breached); `--quality-report json|excel|markdown`.
+`--skip-validation`; `--fail-on-quality CRITICAL|HIGH|MEDIUM|LOW|INFO` (exit 2 if breached); `--quality-report json|csv` (writes only the quality report, with no SDR files; checked against 3.14.0).
 
 ## Diff and snapshots
 

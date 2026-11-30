@@ -7,7 +7,7 @@ Flag tables for the `cja-audit-log-monitor` CLI. Verified 2026-11-19 against ver
 | Option | Purpose |
 |---|---|
 | `-v`, `--verbose` | Debug logging to stderr. CLI only. Never logs the secret. |
-| `-c`, `--config PATH` | Config file other than `~/.cja-audit-log-monitor/config.yaml`, in YAML or JSON. `CJA_CONFIG_PATH` sets it too. A path that you name must exist. A credential in the `-c` file wins over the environment variables and `.env`. |
+| `-c`, `--config PATH` | Config file other than `~/.cja-audit-log-monitor/config.yaml`, in YAML or JSON. A path that you name must exist. A credential in the `-c` file wins over the environment variables and `.env`. `CJA_CONFIG_PATH` does not act like `-c`. It moves the default config file, so a credential in that file ranks last, below the environment variables and `.env`, and it can go with `--profile`. |
 | `--profile NAME` | Use the credential in `~/.cja/orgs/NAME/config.json`. `CJA_PROFILE` sets it too. Not with `-c`. |
 | `--version` | Print the version. |
 
