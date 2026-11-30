@@ -139,3 +139,16 @@ The SDR command line tools that the skills drive need Python 3.11 or newer. Each
 You do not need every tool. Install only the ones you plan to use. If you prefer pip, run `pip install` with the same package name, for example `pip install aa-auto-sdr`.
 
 The tools read live data from Adobe, so they need OAuth Server to Server credentials. Set these up once with the `adobe-analytics-api-setup` skill for Adobe Analytics, or the `adobe-cja-api-setup` skill for CJA. `ahd` reads the same profiles as `aa_auto_sdr`, in `~/.aa/orgs/`. `cja-audit-log-monitor` reads the same profiles as `cja_auto_sdr`, in `~/.cja/orgs/`. It can also read environment variables, a `.env` file or its config file. `sdr-grader` and `sdr-visualizer` pass `--profile NAME` to the generator they run.
+
+## Checks
+
+CI runs these checks on every pull request. You can run them locally too:
+
+```bash
+python3 scripts/validate_skills.py
+python3 -m pip install --require-hashes --no-deps -r requirements-ci.txt
+python3 scripts/check_schemas.py
+python3 -m unittest discover -s tests
+```
+
+`validate_skills.py` checks the skills, the plugin manifests and the standard with the standard library only. `check_schemas.py` checks the shared cases and the worked examples in `tests/fixtures/schemas/` against the JSON shapes of the standard, with the pinned `jsonschema` package. The tests also check `standards/sync_cases.py`.

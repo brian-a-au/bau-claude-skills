@@ -4,7 +4,7 @@ Each file in [`adobe-credentials-v1/`](adobe-credentials-v1/) holds the cases fo
 
 ## How a tool uses the cases
 
-1. Copy the files into the tool repo with `python3 standards/sync_cases.py <folder in the tool repo>`. The script also writes `SOURCE.json`, which records the version, the commit of this repo and a checksum for each file. A tool can see from `SOURCE.json` which revision of the cases it has.
+1. Copy the files into the tool repo with `python3 standards/sync_cases.py <folder in the tool repo>`. The script also writes `SOURCE.json`, which records the version, the commit of this repo and a checksum for each file. A tool can see from `SOURCE.json` which revision of the cases it has. A later sync removes each `*.json` file in the folder that the standard no longer has, and it refuses a folder that holds `*.json` files but no `SOURCE.json`.
 2. Keep the line endings of the copied files as LF. The checksums are of the files with LF line endings, so a checkout on Windows that changes them makes the checksums differ. Add this line to `.gitattributes` at the root of the tool repo:
 
    ```
@@ -14,6 +14,8 @@ Each file in [`adobe-credentials-v1/`](adobe-credentials-v1/) holds the cases fo
    When the copy is in another folder, put that folder in the line.
 3. Write one test module that reads the files and builds each case in a temporary home and working folder. This module is the tool's adapter. It maps the abstract words in a case to the tool, e.g., `profile_variable` is `AA_PROFILE` in an Analytics tool.
 4. List every case the tool cannot pass yet in the repo's `known-differences.json`. The adapter expects those cases to fail and every other case that it runs to pass. A listed case that starts to pass fails the run, so the list can only get shorter.
+
+   Check how a listed case fails, too. An adapter that counts any failed check of a listed case as the expected failure hides a new fault, e.g., a crash or a wrong source, because the run still passes. Have the adapter check that the case fails in the way that its entry describes, e.g., that the tool gives the result that the summary names, and fail the run when it fails in another way.
 
 ## When a tool skips a case
 

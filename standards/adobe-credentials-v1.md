@@ -70,6 +70,8 @@ The credential fields are `org_id`, `client_id`, `secret` and `scopes`. The rule
 
 The environment variables are `ORG_ID`, `CLIENT_ID`, `SECRET` and `SCOPES`. aa-health-duckdb keeps its `AHD_ORG_ID`, `AHD_CLIENT_ID`, `AHD_SECRET` and `AHD_SCOPES` names as well.
 
+The names are upper case, in the environment and in `.env`. A name in another case, e.g., `secret` or `Client_Id`, is not one of these variables. On Windows the environment does not keep names in different case apart, so the rule for the environment holds where the system keeps case.
+
 ### L2.3 Profiles stay per product
 
 - Analytics tools share `~/.aa/orgs/<name>/`.
@@ -148,6 +150,8 @@ A tool applies these rules in a later release that it names. The release is in `
 
 A command that looks up a credential prints each notice of that lookup once per run, as one line on stderr. A command that looks up no credential, e.g., one that lists profiles, prints no notice. The config check lists the notices in its output, and it may also print them on stderr.
 
+Rule L2.2 says that the variable names are upper case. A tool that still reads a name in another case, e.g., `secret`, prints the notice `variable_name_case` when such a name supplied or replaced a credential field. It does so until the release that it names stops reading such names. That release can change which credential the tool uses.
+
 ### L3.1 Lookup order
 
 A tool looks for the credential in this order and uses the first source that it finds.
@@ -174,11 +178,53 @@ The four credential fields are meant to be copied exactly from the Adobe Develop
 
 Until a tool applies this rule, it prints the notice `dotenv_value_replaced` each time it fills in a value from `.env`. A tool that reads the values as written already meets the rule and prints no notice.
 
+## Known faults of version 1
+
+A review of the first tool releases against version 1 found these faults. A fix for them could make a passing tool fail, so a later version settles them. No case, no shape and no rule changes for them in version 1. Each item says what a tool does until then.
+
+1. **Case check-004 contradicts rule L3.2.** check-004 gives the same sources as case partial-002. Both have the environment variables without `secret` and `scopes`, and a default config file with credential B. partial-002 expects the error `partial_source`, as rule L3.2 says. check-004 expects the config check to report the environment variables as a skipped source, and it has no `until_rule`, so a tool that meets L3.2 runs it too. Under L3.2 the partial source stops the lookup, so it is not skipped in favor of a lower source. Until a later version settles this, a tool that meets L3.2 reports the partial source in `sources` with `skipped` set to `partial` and with `missing`, beside the problem `partial_source`. That output passes both cases.
+2. **A Level 2 rule changes a lookup result.** The section on the levels says that the Level 2 rules change no lookup result. Rule L2.4 says that `file_unreadable` stops the lookup, so a tool that used to pass over a file that it cannot read, and use a lower source, gets a different result. Until a later version settles this, a tool that stops at the file meets L2.4. A tool that cannot stop there yet without changing the result for a person lists L2.4 in `known-differences.json`, and its changelog names the release that makes the change.
+3. **The live test shape cannot describe a run with no credential.** The shape requires `source` and its `kind`, and no `kind` means that no source was found. aa-health-duckdb and cja-audit-log-monitor print no live test JSON when they find no credential. Until a later version settles this, a live test that finds no credential may print no JSON. It reports the error `no_credential` as it reports its other errors, with its usual exit code.
+4. **The text on when a notice prints disagrees.** The section on Level 3 says that a command prints each notice of a lookup once per run. Rule L3.4 says that a tool prints `dotenv_value_replaced` each time it fills in a value from `.env`. Until a later version settles this, a tool may print `dotenv_value_replaced` once per run, or once for each value that it fills in. Both pass the cases.
+5. **The levels section promises more than `known-differences.json` asks.** The section on the levels says that every tool meets Levels 1 and 2 in its next release. `known-differences.json` lets a difference have no `planned` release, and nothing stops a tool from listing a Level 1 or Level 2 rule there. Until a later version settles this, a tool lists every Level 1 or Level 2 rule that it does not meet yet, with `planned` when it has a release in mind. An entry without `planned` is an open difference.
+6. **Nine codes have no case.** No case expects these codes:
+   - `wrong_org` under `codes`.
+   - `profile_and_config_both_given` under `notices`. Case lookup-003 tests only the error of the same name.
+   - `profile_variable_not_used` under `notices`.
+   - `plain_variables_not_used` under `notices`.
+   - `default_scopes_used` under `notices`.
+   - `variable_name_case` under `notices`. Fault 11 says more about it.
+   - `config_file_not_read` under `notices`.
+   - `dotenv_in_parent_folder` under `notices`. Case lookup-008 tests only the rule of L3.1 that a `.env` file in a parent folder is not read.
+   - `dotenv_sets_profile_variable` under `notices`. Case lookup-009 tests only the rule of L3.1 that `.env` cannot set the profile variable.
+
+   Until a later version adds cases, a tool that can detect one of these uses the code as the codes file says, and tests it in its own tests.
+7. **Rule L2.4 names JSON, but one tool's config file is YAML.** Rule L2.4 and the meaning of `file_unreadable` say "not valid JSON". The config file of cja-audit-log-monitor is YAML or JSON. Until a later version settles this, a config file in another format, e.g., YAML, is `file_unreadable` when the reader of that format cannot read it, or when it does not hold one mapping. The text of a `not_json` source in the cases is not valid YAML either, so the cases hold for such a tool.
+8. **Case perm-007 cannot catch a check of the link itself on Linux.** The case reads a config file with mode 0644 through a symlink and expects one warning. On Linux a symlink always has mode 0777, so a tool that checks the mode of the link and not of the target also sees a file that others can read, and gives the same one warning. On macOS a new symlink usually has mode 0755, so the same holds there. Until a later version settles this, a tool checks the target, as rule L1.3 says. A tool repo that wants to test this can add a test of its own with a private target behind the link, which must give no warning.
+9. **The rules for the two variable forms of aa-health-duckdb exist only in the cases.** Rule L2.2 says only that aa-health-duckdb keeps its `AHD_` names as well. Which form wins, when the notice `variable_forms_differ` prints, and that both forms with different values stop the run from 0.2.0 are in the cases forms-001 to forms-005 alone. Until a later version puts them in the rules, aa-health-duckdb follows those cases.
+10. **A listed case can fail for a new reason without notice.** The adapter test of each tool treats a case that `known-differences.json` lists as passed when any check of the case fails. A listed case can therefore start to fail for a new reason, e.g., a crash, and the run still passes. This is a fault of the test design, not of a rule. Until a later version settles it, [`cases/README.md`](cases/README.md) advises how an adapter can check the reason.
+11. **No shared case tests the case of variable names.** Rule L2.2 says that the variable names are upper case, and the section on Level 3 names the notice `variable_name_case`. No shared case tests either of them yet. A new case could make a passing tool fail, so the case belongs in the next version. Until then, a tool tests the rule in its own tests.
+
 ## Versions of this standard
 
 The version is in the file names. Version 1 was changed twice on 2026-11-29, before any tool had made a release against it. From the first release of a tool against version 1 on, a change that would make a passing tool fail gets a new version number, and the old files stay. A change that cannot make a passing tool fail can go into the files of the current version, and the list below names it with its date.
 
 ## Changes to version 1
+
+### 2026-11-30
+
+These changes record what a review of the first tool releases against version 1 found. No case and no shape changed.
+
+#### Changes that cannot make a tool fail
+
+- The new section "Known faults of version 1" lists the faults that a later version settles, and says what a tool does until then.
+- Rule L2.2 now says that the variable names are upper case, in the environment and in `.env`, and that a name in another case is not one of these variables. No case tests it.
+- The section on Level 3 now says that a tool that still reads a name in another case prints the notice `variable_name_case`, until the release that it names stops reading such names. The codes file has the new notice `variable_name_case`.
+- The codes file has three new notices for rule L3.1, which a tool prints until it applies the lookup order. No case tests them.
+  - `config_file_not_read` is for a file given with `--config` that the tool does not read, because the environment variables win.
+  - `dotenv_in_parent_folder` is for a credential that comes from a `.env` file in a parent folder of the working folder.
+  - `dotenv_sets_profile_variable` is for a `.env` file that sets the profile variable, when the tool uses that profile.
+- [`cases/README.md`](cases/README.md) now advises an adapter to check why a listed case fails.
 
 ### 2026-11-29, second round
 

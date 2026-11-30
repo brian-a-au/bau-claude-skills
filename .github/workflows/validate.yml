@@ -20,3 +20,9 @@ jobs:
           python-version: "3.12"
       - name: Validate skills and plugin manifests
         run: python3 scripts/validate_skills.py
+      - name: Install the pinned schema validator
+        run: python3 -m pip install --require-hashes --no-deps -r requirements-ci.txt
+      - name: Check the standard against its JSON shapes
+        run: python3 scripts/check_schemas.py
+      - name: Run the tests
+        run: python3 -m unittest discover -s tests -v

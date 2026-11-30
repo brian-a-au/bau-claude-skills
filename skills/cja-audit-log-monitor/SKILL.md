@@ -41,7 +41,7 @@ Needs Python 3.11 or newer. The tool uses the first of these places that holds a
 2. The profile named in `CJA_PROFILE`.
 3. The environment variables.
 4. A `.env` file in the current folder. The tool does not look in parent folders.
-5. The default config file.
+5. The default config file, `~/.cja-audit-log-monitor/config.yaml`, or the file that `CJA_CONFIG_PATH` names. A file named in `CJA_CONFIG_PATH` ranks here, not with `-c`, but it must exist.
 
 A profile is `~/.cja/orgs/NAME/config.json`, the folder that `cja_auto_sdr` uses. The tool reads profiles and never writes them. A profile name starts with a letter or a digit, has 64 characters or fewer, and holds letters, digits, dots, underscores and hyphens.
 

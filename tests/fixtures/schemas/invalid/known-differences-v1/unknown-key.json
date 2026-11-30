@@ -1,0 +1,31 @@
+{
+  "spec": "adobe-credentials/v1",
+  "tool": "example-tool",
+  "tool_version": "0.0.1",
+  "differences": [
+    {
+      "rule": "L3.2",
+      "cases": [
+        "partial-001",
+        "partial-002"
+      ],
+      "summary": "The tool skips a partial source and prints a notice.",
+      "planned": "0.1.0"
+    },
+    {
+      "rule": "L2.3",
+      "summary": "The tool keeps its own profile folder on purpose.",
+      "decision": true
+    }
+  ],
+  "not_applicable": [
+    {
+      "rule": "L1.1",
+      "reason": "The tool starts no child process.",
+      "cases": [
+        "mask-009"
+      ]
+    }
+  ],
+  "notes": "x"
+}

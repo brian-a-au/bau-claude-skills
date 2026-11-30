@@ -1,0 +1,16 @@
+{
+  "schema": "adobe-credentials/v1/live-test",
+  "tool": "example-tool",
+  "tool_version": "0.0.1",
+  "product": "aa",
+  "ok": true,
+  "source": {
+    "kind": "environment",
+    "name": "environment variables"
+  },
+  "sign_in": {
+    "ok": true,
+    "code": null,
+    "message": null
+  }
+}
