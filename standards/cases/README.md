@@ -4,7 +4,7 @@ Each file in [`adobe-credentials-v1/`](adobe-credentials-v1/) holds the cases fo
 
 ## How a tool uses the cases
 
-1. Copy the files into the tool repo with `python3 standards/sync_cases.py <folder in the tool repo>`. The script also writes `SOURCE.json`, which records the version, the commit of this repo and a checksum for each file. A tool can see from `SOURCE.json` which revision of the cases it has.
+1. Copy the files into the tool repo with `python3 standards/sync_cases.py <folder in the tool repo>`. The script also writes `SOURCE.json`, which records the version, the commit of this repo and a checksum for each file. A tool can see from `SOURCE.json` which revision of the cases it has. A later sync removes each `*.json` file in the folder that the standard no longer has, and it refuses a folder that holds `*.json` files but no `SOURCE.json`.
 2. Keep the line endings of the copied files as LF. The checksums are of the files with LF line endings, so a checkout on Windows that changes them makes the checksums differ. Add this line to `.gitattributes` at the root of the tool repo:
 
    ```
