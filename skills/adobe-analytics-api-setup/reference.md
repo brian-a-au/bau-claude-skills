@@ -65,4 +65,4 @@ When authentication fails, verify:
 - [ ] OAuth Server-to-Server is the selected auth type.
 - [ ] The service account is on an Adobe Analytics product profile with report suite access.
 - [ ] Waited 5-10 minutes after any permission change.
-- [ ] `aa_auto_sdr --validate-config` and `--list-reportsuites` both work.
+- [ ] `aa_auto_sdr --show-config` names the source you expect, and `--profile-test NAME` or `--list-reportsuites` works.

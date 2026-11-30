@@ -1,13 +1,14 @@
 # cja-audit-log-monitor reference
 
-Flag tables for the `cja-audit-log-monitor` CLI. Verified 2026-11-19 against version 0.1.1. The command and the PyPI package are both `cja-audit-log-monitor`. It is read-only against the CJA Audit Logs API and needs Python 3.11 or newer. The full docs are in the repo's [`docs/`](https://github.com/brian-a-au/cja-audit-log-monitor/tree/main/docs) folder.
+Flag tables for the `cja-audit-log-monitor` CLI. Verified 2026-11-19 against version 0.1.1. The credential parts were checked against 0.1.6 on 2026-11-29. The command and the PyPI package are both `cja-audit-log-monitor`. It is read-only against the CJA Audit Logs API and needs Python 3.11 or newer. The full docs are in the repo's [`docs/`](https://github.com/brian-a-au/cja-audit-log-monitor/tree/main/docs) folder.
 
 ## Global options (before `cli` or `tui`)
 
 | Option | Purpose |
 |---|---|
 | `-v`, `--verbose` | Debug logging to stderr. CLI only. Never logs the secret. |
-| `-c`, `--config PATH` | Config file other than `~/.cja-audit-log-monitor/config.yaml`. `CJA_CONFIG_PATH` sets it too. |
+| `-c`, `--config PATH` | Config file other than `~/.cja-audit-log-monitor/config.yaml`, in YAML or JSON. `CJA_CONFIG_PATH` sets it too. A path that you name must exist. A credential in the `-c` file wins over the environment variables and `.env`. |
+| `--profile NAME` | Use the credential in `~/.cja/orgs/NAME/config.json`. `CJA_PROFILE` sets it too. Not with `-c`. |
 | `--version` | Print the version. |
 
 ## Query commands
@@ -120,7 +121,7 @@ notifications:
 | `api_base_url` | `https://cja.adobe.io` | https only |
 | `ims_base_url` | `https://ims-na1.adobelogin.com` | https only |
 
-Priority: environment variables, then `.env` in the current folder, then the config file, then the default.
+Priority for every setting except the four credential fields: environment variables, then `.env` in the current folder, then the config file, then the default. For the credential, see the order in `SKILL.md`.
 
 ## TUI keys
 

@@ -25,6 +25,8 @@ Orchestrate the Adobe Solution Design Reference toolchain: generate, grade, visu
 
 All four tools install from PyPI (`uv tool install ...`) and use OAuth Server-to-Server credentials. The setup differs by platform: for Adobe Analytics use the `adobe-analytics-api-setup` skill, and for CJA use the `adobe-cja-api-setup` skill. The generators, grader, and visualizer all read the same JSON snapshots.
 
+The grader and the visualizer read no credential to grade or show a snapshot file. With `--dataview` or `--rsid`, they run the generator, which finds the credential by its own lookup. Add `--profile NAME` to pass a profile to the generator (sdr-grader 1.8.0 and sdr-visualizer 1.3.0 or newer). The generator runs in your working folder, and since `cja_auto_sdr` 3.14.0 and `aa_auto_sdr` 1.26.0 it reads a `.env` file there. `cja_auto_sdr` also looks in the parent folders. So such a file can change the credential.
+
 ## Pick the platform
 
 - Adobe Analytics report suites: use `aa_auto_sdr` and target suites by RSID or name.
@@ -53,7 +55,7 @@ aa_auto_sdr <RSID> --snapshot                       # baseline
 # ... perform the migration or config change ...
 aa_auto_sdr <RSID> --snapshot                       # new state
 aa_auto_sdr --diff <RSID>@previous <RSID>@latest --format markdown --output diff.md
-sdr-grader <RSID>@latest --json after.json          # re-grade (or pass the snapshot file)
+sdr-grader --rsid <RSID> --profile <profile> --json after.json   # re-grade (or pass the snapshot file)
 ```
 
 Compare the before and after grades, and review `diff.md` for added, removed, and changed components. For CJA, use `cja_auto_sdr --diff-snapshot ./baseline.json <dv_ID>`.
@@ -76,17 +78,18 @@ Fail the pipeline on quality regressions or large changes. Wire the exit codes.
 
 ```bash
 aa_auto_sdr <RSID> --fail-on-quality HIGH           # exit non-zero if HIGH or worse
-sdr-grader <RSID> --fail-below B                     # exit non-zero if grade below B
+sdr-grader --rsid <RSID> --profile <profile> --fail-below B   # exit 2 if grade below B
 aa_auto_sdr --diff <RSID>@previous <RSID>@latest --warn-threshold 10   # exit 3 at >= 10 changes
 ```
 
 Exit-code reference for a CI script:
 
-- Generators (`aa_auto_sdr`, `cja_auto_sdr`): `0` success, `1` error or quality breach, `2` policy threshold (CJA org-report), `3` diff warn threshold.
+- `aa_auto_sdr`: `0` success, `3` diff warn threshold, `10` bad config or missing credential, `11` sign-in failure, `12` API request failed, `17` quality gate breached. Run `aa_auto_sdr --exit-codes` for the full list.
+- `cja_auto_sdr`: `0` success, `1` error, `2` policy or quality gate, or a diff found changes, `3` diff warn threshold.
 - `sdr-visualizer`: `0` success, `1` runtime error, `3` invalid input.
-- `sdr-grader`: non-zero when `--fail-below` is breached.
+- `sdr-grader`: `0` success, `1` runtime error, `2` grade below `--fail-below`, `3` rubric or suppression validation failure.
 
 ## Notes
 
-- Keep credentials out of the repo; inject them in CI. See `adobe-analytics-api-setup` (Adobe Analytics) or `adobe-cja-api-setup` (CJA).
+- Keep credentials out of the repo; inject them in CI. See `adobe-analytics-api-setup` (Adobe Analytics) or `adobe-cja-api-setup` (CJA). Before a CI run, `aa_auto_sdr --show-config` or `cja_auto_sdr --show-config` shows which credential the generator will use, with no call to Adobe.
 - The grader auto-detects platform from the snapshot. For CJA, generate with `--include-all-inventory` so all checks have evidence; AA includes inventory by default.

@@ -25,24 +25,42 @@ uvx aa-auto-sdr --list-reportsuites   # run once without installing
 pip install aa-auto-sdr              # pip alternative
 ```
 
-Requires Python 3.14+. The CLI command is `aa_auto_sdr` (underscore). For env-file, completion, and Notion support: `uv tool install "aa-auto-sdr[env,completion,notion]"`.
+Requires Python 3.11+. The CLI command is `aa_auto_sdr` (underscore). For completion and Notion support: `uv tool install "aa-auto-sdr[completion,notion]"`. Since 1.26.0, `python-dotenv` is a required dependency, so every install reads `.env`. The `env` extra is now empty, and it still installs.
 
-Credentials resolve in this order: `--profile` > environment variables > `.env` > `config.json`. Fields: `ORG_ID` (`...@AdobeOrg`), `CLIENT_ID`, `SECRET`, `SCOPES` (for example `openid,AdobeID,additional_info.projectedProductContext`).
+Credentials resolve in this order: `--profile NAME` or `--config PATH` > `AA_PROFILE` > environment variables > `.env` in the working folder > `config.json` in the working folder. `--config` reads a JSON credential file at any path. `--config` together with `--profile` is an error (exit 2). The four fields always come from one source. A partial source (some fields but not all) is skipped with a notice. Fields: `ORG_ID` (`...@AdobeOrg`), `CLIENT_ID`, `SECRET`, `SCOPES` (for example `openid,AdobeID,additional_info.projectedProductContext`).
 
-For multiple orgs, use profiles (stored in `~/.aa/orgs/<name>/config.json`):
+For multiple orgs, use profiles (stored in `~/.aa/orgs/<name>/config.json`). A profile name starts with a letter or a digit and has 64 characters or fewer. It holds letters, digits, dots, underscores and hyphens. A name that breaks the rule exits 10 with `invalid profile name`. The tool writes the profile file with mode 0600 and creates new profile folders with mode 0700.
 
 ```bash
 aa_auto_sdr --profile-add prod        # capture credentials interactively
 aa_auto_sdr <RSID> --profile prod
-aa_auto_sdr --profile-test prod
+aa_auto_sdr --profile-test prod       # sign-in, then the company check
 ```
 
 ## Verify setup
 
 ```bash
-aa_auto_sdr --show-config             # which credential source resolved
+aa_auto_sdr --show-config             # which credential source resolved, no call to Adobe
 aa_auto_sdr --list-reportsuites       # list accessible report suites
 ```
+
+`--show-config` and `--config-status` make no network call. They show the client ID as its first 4 characters, `****`, and its last 4 characters, and the secret only as `****`. Add `--format json` for the JSON shape `adobe-credentials/v1/config-check`. The exit code is 0 when a credential was found and 10 when not. A file that the tool cannot use, e.g., a `--config` file that does not exist, is the problem `file_unreadable`. When no source gives a credential, the problem is `no_credential`.
+
+`--profile-test NAME` reports sign-in and the company check as two results. Add `--format json` for the JSON shape `adobe-credentials/v1/live-test`. A failed result has one of these codes:
+
+- `bad_client_id`, `bad_secret`, `scopes_rejected` or `sign_in_failed` at sign-in. HTTP 429 or a 5xx status at sign-in is always `sign_in_failed`, and you can wait a few minutes and try again.
+- `no_product_access` when sign-in worked and the credential sees no Analytics company, or Analytics answers HTTP 401 or 403. Add the technical account to an Analytics product profile.
+- `product_check_failed` when Analytics answers, but the answer shows neither access nor missing access, e.g., HTTP 503 after the retries.
+- `unreachable` when no answer came, at either step.
+
+Every command that talks to Adobe makes the same company check. `no_product_access` exits 11, and `product_check_failed` exits 12.
+
+Release 1.27.0 will use one strict lookup order. Until then, the tool prints a line on stderr that starts with `notice:` when 1.27.0 would act differently. A notice never changes the exit code. In the JSON of `--show-config` and `--config-status`, each notice has a code. These are two of them:
+
+- `partial_source_skipped` means that the environment variables, `.env` or `config.json` held only part of a credential and were skipped. 1.27.0 will stop with an error here.
+- `dotenv_value_replaced` means that the tool filled in `${NAME}` in a credential field of `.env`. 1.27.0 will read the value as written.
+
+A profile folder that already exists under a name that breaks the rule is still read, with a warning. 1.27.0 will refuse to read it too.
 
 ## Generate
 
@@ -95,4 +113,4 @@ aa_auto_sdr --exit-codes              # list every exit code
 aa_auto_sdr --explain-exit-code 11    # explain a code plus remediation
 ```
 
-Exit `0` is success; exit `3` is the `--warn-threshold` gate. Pipe-path failures print a machine-readable JSON error envelope on stderr. For auth errors (`401`/`403`), see the `adobe-analytics-api-setup` skill.
+Exit `0` is success; exit `3` is the `--warn-threshold` gate. Exit `10` is a bad config or a missing credential, `11` a sign-in failure or no Analytics company, and `12` a failed Analytics API request. Pipe-path failures print a machine-readable JSON error envelope on stderr. For auth errors (`401`/`403`), see the `adobe-analytics-api-setup` skill.

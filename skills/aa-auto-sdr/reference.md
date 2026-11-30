@@ -1,12 +1,12 @@
 # aa-auto-sdr reference
 
-Full flag matrix for the `aa_auto_sdr` CLI. Verified 2026-09-22. The command is `aa_auto_sdr`; the PyPI package is `aa-auto-sdr`. Read-only, Adobe Analytics 2.0 API only, Python 3.14+.
+Full flag matrix for the `aa_auto_sdr` CLI. Verified 2026-09-22. The credential parts were checked against 1.26.0 on 2026-11-29. The command is `aa_auto_sdr`; the PyPI package is `aa-auto-sdr`. Read-only, Adobe Analytics 2.0 API only, Python 3.11+.
 
 ## Install
 
 ```bash
 uv tool install aa-auto-sdr
-uv tool install "aa-auto-sdr[env,completion,notion]"   # extras
+uv tool install "aa-auto-sdr[completion,notion]"       # extras (env is empty since 1.26.0)
 uvx aa-auto-sdr --list-reportsuites                     # run once
 pip install aa-auto-sdr
 # dev:
@@ -15,7 +15,7 @@ git clone https://github.com/brian-a-au/aa_auto_sdr && cd aa_auto_sdr && uv sync
 
 ## Credentials
 
-Precedence: `--profile` > env vars > `.env` (needs the `env` extra) > `config.json`.
+Precedence: `--profile NAME` or `--config PATH` (not both, exit 2) > `AA_PROFILE` > env vars > `.env` in the working folder > `config.json` in the working folder. The four fields always come from one source. A partial env, `.env` or `config.json` source is skipped with a notice. A partial profile or `--config` file exits 10. Every install reads `.env` since 1.26.0. The tool does not search parent folders for it.
 
 ```
 ORG_ID="YOUR_ORG_ID@AdobeOrg"
@@ -28,14 +28,24 @@ Recommended extra scopes for broader org access: `read_organizations`, `addition
 
 | Flag | Purpose |
 |------|---------|
-| `--profile-add NAME` | Capture credentials -> `~/.aa/orgs/NAME/config.json` |
+| `--profile-add NAME` | Capture credentials -> `~/.aa/orgs/NAME/config.json` (mode 0600, new folders 0700) |
 | `--profile NAME` | Use a named profile |
+| `--config PATH` | Read the credential from a JSON file at any path. Not with `--profile` or `--profile-test` |
 | `--profile-list` | List profiles |
-| `--profile-show NAME` | Show profile details |
-| `--profile-test NAME` | Verify credentials |
+| `--profile-show NAME` | Show a profile with the client ID masked and the secret as `****` |
+| `--profile-test NAME` | Live test: sign-in, then the company check. `--format json` for the `adobe-credentials/v1/live-test` JSON |
 | `--profile-import NAME FILE` | Import (with `--profile-overwrite` to replace) |
-| `--show-config` | Which credential source resolved |
-| `--config-status` / `--validate-config` / `--sample-config` | Diagnostics |
+| `--show-config` | Which credential source resolved, no network call. `--format json` for the `adobe-credentials/v1/config-check` JSON |
+| `--config-status` | The full lookup chain, no network call. `--format json` as for `--show-config` |
+| `--validate-config` / `--sample-config` | Check the credential shape without calling Adobe, or print a template |
+
+Profile names: letters, digits, dots, underscores and hyphens, starting with a letter or a digit, 64 characters or fewer. A bad name exits 10. The client ID is masked everywhere as the first 4 characters, `****` and the last 4 characters, e.g., `aaaa****4444`.
+
+`--show-config` and `--config-status` exit 0 when a credential was found and 10 when not. Problem codes include `file_unreadable` (a missing `--config` file, or a file that is not valid JSON or not one JSON object) and `no_credential`.
+
+Live test codes: `bad_client_id`, `bad_secret`, `scopes_rejected` and `sign_in_failed` at sign-in. `no_product_access` (no Analytics company, or HTTP 401 or 403), `product_check_failed` (Analytics answered, but the answer shows neither access nor missing access) and `unreachable` (no answer) for the company check. HTTP 429 or a 5xx at sign-in is always `sign_in_failed`. Every command that talks to Adobe makes the same company check: `no_product_access` exits 11, and `product_check_failed` or no answer exits 12.
+
+Notices and warnings are one line on stderr that starts with `notice:` or `warning:`, and they never change the exit code. The notices say what release 1.27.0 will change. Their codes, in the JSON of `--show-config` and `--config-status`, include `partial_source_skipped`, `dotenv_value_replaced` and `dotenv_and_config_differ`. 1.27.0 will stop on a partial source and read each `.env` value as written. A credential file that the group or others can read gives a warning with the `chmod 600` fix.
 
 ## Generate
 
@@ -151,7 +161,10 @@ Retry defaults: 3 retries, 0.5s base, 10s cap.
 ## Exit codes and errors
 
 - `0`: success.
+- `2`: argument or usage error.
 - `3`: `--warn-threshold` CI gate triggered.
+- `10`: bad config or missing credential. `11`: sign-in failure or no Analytics company. `12`: Analytics API request failed.
+- `13`: report suite not found. `14`: batch partial success. `15`: output writer failure. `16`: snapshot failure. `17`: `--fail-on-quality` gate breached.
 - Pipe-path failures emit a machine-readable JSON error envelope on stderr.
 - Use `--exit-codes` and `--explain-exit-code <CODE>` for the full reference plus remediation.
 

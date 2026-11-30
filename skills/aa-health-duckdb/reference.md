@@ -1,24 +1,25 @@
 # aa-health-duckdb reference
 
-Option tables for the `ahd` CLI. Verified 2026-11-19 against version 0.1.18. The command is `ahd`. The PyPI package is `aa-health-duckdb`. It is read-only against Adobe Analytics and needs Python 3.12 or newer. The full docs are in the repo's [`docs/`](https://github.com/brian-a-au/aa-health-duckdb/tree/main/docs) folder.
+Option tables for the `ahd` CLI. Verified 2026-11-19 against version 0.1.18. The credential parts and the exit codes were checked against 0.1.23 on 2026-11-29. The command is `ahd`. The PyPI package is `aa-health-duckdb`. It is read-only against Adobe Analytics and needs Python 3.12 or newer. The full docs are in the repo's [`docs/`](https://github.com/brian-a-au/aa-health-duckdb/tree/main/docs) folder.
 
 ## Shared options
 
 | Option | Purpose |
 |---|---|
 | `--profile NAME` | On every command. Use `~/.aa/orgs/NAME/config.json` and `~/.aa/orgs/NAME/ahd.duckdb`. It can go before or after the command. `AA_PROFILE` sets it too. |
-| `--config PATH` | Use this credential file instead of `./config.json`. Not with a profile. Only on `check`, `suites`, `segments`, `run` and `individual`. |
+| `--config PATH` | Use this credential file instead of `./config.json`. Not with a profile, and not when all four `AHD_` variables are set. Only on `config`, `check`, `suites`, `segments`, `run` and `individual`. |
 | `--company ID_OR_NAME` | Choose the login company when the credential sees more than one. Only on `check`, `suites`, `segments`, `run` and `individual`. |
 | `--db PATH` | Use this database file. On every command except `check`, `suites` and `segments`. |
 | `--verbose` | Debug detail to stderr. Put it before the command, e.g., `ahd --verbose run ...`. |
 
-The commands that sign in are `check`, `suites`, `segments`, `run` and `individual`. The commands `runs`, `render`, `alerts`, `export`, `prune` and `import` never call Adobe.
+The commands that sign in are `check`, `suites`, `segments`, `run` and `individual`. The commands `config`, `runs`, `render`, `alerts`, `export`, `prune` and `import` never call Adobe.
 
 ## Commands
 
 | Command | What it does |
 |---|---|
-| `ahd check [--rsid S]` | Tests the sign-in. With `--rsid`, also counts components and tests anomaly detection, and names any missing permission. |
+| `ahd config [--format json]` | Shows which credential the tool finds and where it comes from, with the client ID masked. No calls to Adobe. Exits 1 when it finds no whole credential. |
+| `ahd check [--rsid S] [--format json]` | Tests the sign-in. With `--rsid`, also counts components and tests anomaly detection, and names any missing permission. Exits 5 for limited access or no suites. `--format json` prints a `sign_in` result and a `product_access` result, each with a code. |
 | `ahd suites` | Lists report suites the credential can see. |
 | `ahd segments --rsid S` | Lists segments usable with that suite. |
 | `ahd run` | Fetches 92 days, stores a run, writes the HTML report. |

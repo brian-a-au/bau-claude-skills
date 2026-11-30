@@ -29,15 +29,26 @@ Needs Python 3.12 or newer. The package is `aa-health-duckdb`, but the command i
 
 `ahd` uses the first of these that it finds:
 
-1. A profile: `--profile NAME` or `AA_PROFILE=NAME`. It reads `~/.aa/orgs/NAME/config.json`, the same file as `aa_auto_sdr`. A profile made with `aa_auto_sdr --profile-add` works in `ahd` with no other setup.
+1. A profile: `--profile NAME` or `AA_PROFILE=NAME`. It reads `~/.aa/orgs/NAME/config.json`, the same file as `aa_auto_sdr`. A profile made with `aa_auto_sdr --profile-add` works in `ahd` with no other setup. A profile name has 64 characters or fewer.
 2. All four environment variables: `AHD_ORG_ID`, `AHD_CLIENT_ID`, `AHD_SECRET`, `AHD_SCOPES`.
 3. A config file: `--config PATH`, or `./config.json` with the keys `org_id`, `client_id`, `secret`, `scopes`.
+4. All four plain variables, `ORG_ID`, `CLIENT_ID`, `SECRET` and `SCOPES`, the names that the companion tools read. New in 0.1.23.
+5. A `.env` file in the folder where you run `ahd`, with the same four plain names. New in 0.1.23. `ahd` reads only these four lines, does not look in parent folders, and puts nothing from the file into the environment.
 
-If only some `AHD_*` variables are set, each one wins over the same key in the config file. `--config` together with all four variables is an error. When a credential sees more than one login company, `ahd` uses the first one and prints its name when it signs in. Choose another with `--company ID_OR_NAME` on `check`, `suites`, `segments`, `run` or `individual`. `ahd` only reads profiles. Create or test them with `aa_auto_sdr --profile-add` and `aa_auto_sdr --profile-test`. A profile and `--config` cannot be used together.
+`ahd` reads the plain variables and `.env` only when the first three give nothing. So `./config.json` wins over them. If only some `AHD_*` variables are set, each one wins over the same key in the config file. `--config` together with all four variables is an error. When a credential sees more than one login company, `ahd` uses the first one and prints its name when it signs in. Choose another with `--company ID_OR_NAME` on `check`, `suites`, `segments`, `run` or `individual`. `ahd` only reads profiles. Create or test them with `aa_auto_sdr --profile-add` and `aa_auto_sdr --profile-test`. A profile and `--config` cannot be used together.
+
+`ahd config` shows which credential `ahd` finds and where it comes from, with no call to Adobe. It shows the client ID as its first 4 and last 4 characters, e.g., `1a2b****9y0z`, and a secret that is set as `****`. It exits 0 when it finds a whole credential and 1 when it does not. `ahd config --format json` and `ahd check --format json` print the JSON shapes of the Adobe credentials standard. A file that `ahd` cannot use is the problem `file_unreadable`, and no credential at all is `no_credential`. In the JSON of `ahd check`, a failed call to Analytics has one of these codes:
+
+- `no_product_access` when the credential sees too little, or Analytics answers HTTP 401 or 403.
+- `product_check_failed` when Analytics answers with another error, e.g., HTTP 503 after 3 tries.
+- `unreachable` when no answer came.
+
+Version 0.2.0 will look for the credential in another order: `--profile` or `--config`, then `AA_PROFILE`, then the variables with or without `AHD_`, then `.env`, then `./config.json`. It will also take all four values from one source. Until then, a command that signs in prints a line on stderr that starts with "Notice" when 0.2.0 would give another result, e.g., `partial_source_skipped` when the plain variables or `.env` hold only some of the four names. `ahd config` lists the same notices. A notice never changes the result or the exit code. On macOS and Linux, `ahd` warns when other users can read the profile, the config file or the `.env` file. Fix it with `chmod 600` on that file.
 
 ## A typical session
 
 ```bash
+ahd config --profile prod                      # which credential is used? no call to Adobe
 ahd check --profile prod                       # does the sign-in work?
 ahd suites --profile prod                      # which suites can it see?
 ahd check --profile prod --rsid "My Suite"     # full access to this suite, incl. anomaly detection?
@@ -114,4 +125,4 @@ The credential's product profile is missing the Report Suite Tools permission "A
 
 ## Exit codes
 
-`0` worked. `1` failed, or a run ended "failed", or an option conflicts with an environment variable, or `--anomaly-sensitivity` is not `normal` with the `adobe` method. `2` bad option on the command line, or `check` found limited access, or `check` or `suites` found no suites. `3` `run` or `individual` finished with some problems ("partial"). `4` `alerts` found no alerts. `130` stopped with Ctrl-C.
+`0` worked. `1` failed, or a run ended "failed", or an option conflicts with an environment variable, or `--anomaly-sensitivity` is not `normal` with the `adobe` method, or `ahd config` found no whole credential. `2` bad option on the command line, or `check` got an `--rsid` or `--company` that matches nothing the credential can see. `3` `run` or `individual` finished with some problems ("partial"). `4` `alerts` found no alerts. `5` `check` found limited access or could not run a check, or `check` or `suites` found no suites. Version 0.1.22 and older exited 2 here, so a script that tests for 2 after `check` or `suites` must test for 5. `130` stopped with Ctrl-C. `141` the program that reads the output closed it early, e.g., `head`.
