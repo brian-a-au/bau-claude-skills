@@ -143,6 +143,52 @@ class CheckSchemasTest(unittest.TestCase):
         shutil.rmtree(self.examples / "valid/live-test-v1")
         self.assertFinds("live-test-v1: has no worked example under valid/")
 
+    def test_a_planted_bad_document_in_a_folder_with_an_unknown_shape(self) -> None:
+        folder = self.examples / "invalid/config-chek-v1"
+        folder.mkdir()
+        shutil.copy(self.examples / "valid/config-check-v1/ok.json", folder / "ok.json")
+        self.assertFinds("invalid/config-chek-v1: the folder names no shape")
+
+    def test_a_worked_example_in_a_folder_with_an_unknown_shape(self) -> None:
+        folder = self.examples / "valid/live-tset-v1"
+        folder.mkdir()
+        shutil.copy(self.examples / "valid/live-test-v1/ok.json", folder / "ok.json")
+        self.assertFinds("valid/live-tset-v1: the folder names no shape")
+
+    # Values of the wrong type are reported, not a crash.
+
+    def test_a_document_whose_lists_are_not_lists(self) -> None:
+        for key, value in (("problems", True), ("notices", 123), ("warnings", "x")):
+            with self.subTest(key=key):
+                path = self.examples / f"invalid/config-check-v1/{key}-not-a-list.json"
+                write(path, {**read(self.examples / "valid/config-check-v1/ok.json"), key: value})
+                self.assertNotIn(f"{path.name}: a planted bad document must fail", "\n".join(self.errors()))
+
+    def test_a_code_that_is_not_text(self) -> None:
+        path = self.examples / "invalid/config-check-v1/code-is-a-list.json"
+        doc = read(self.examples / "valid/config-check-v1/partial-source.json")
+        doc["notices"][0]["code"] = ["dotenv_value_replaced"]
+        write(path, doc)
+        self.assertNotIn(f"{path.name}: a planted bad document must fail", "\n".join(self.errors()))
+
+    def test_an_expected_notice_that_is_a_list(self) -> None:
+        self.edit_case("partial-sources", "partial-007", lambda c: c["expect"].__setitem__("notice", ["partial_source_skipped"]))
+        self.assertFinds("partial-007: expect.notice")
+
+    def test_an_expected_notice_one_of_that_is_text(self) -> None:
+        self.edit_case("partial-sources", "partial-008", lambda c: c["expect"].__setitem__("notice_one_of", "mixed_sources"))
+        self.assertFinds("partial-008: expect.notice_one_of must be a list")
+
+    def test_an_expected_step_that_is_text(self) -> None:
+        self.edit_case("sign-in-codes", "signin-007", lambda c: c["expect"].__setitem__("sign_in", "unreachable"))
+        self.assertFinds("signin-007: expect.sign_in must be an object")
+
+    def test_expected_missing_and_warning_count_of_the_wrong_type(self) -> None:
+        self.edit_case("partial-sources", "partial-009", lambda c: c["expect"].__setitem__("missing", "scopes"))
+        self.edit_case("permissions", "perm-004", lambda c: c["expect"].__setitem__("warning_count", "1"))
+        self.assertFinds("partial-009: the expected config-check-v1 document does not match the shape")
+        self.assertFinds("perm-004: expect.warning_count must be a whole number")
+
 
 if __name__ == "__main__":
     unittest.main()

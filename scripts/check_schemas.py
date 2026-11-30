@@ -88,11 +88,18 @@ class Checker:
         lists = {CONFIG_CHECK: (("problems", "errors"), ("notices", "notices"), ("warnings", "warnings")),
                  LIVE_TEST: (("problems", "errors"),)}.get(schema, ())
         for key, group in lists:
-            for item in doc.get(key) or []:
+            items = doc.get(key)
+            if not isinstance(items, list):
+                continue  # The shape reports a value that is not a list.
+            for item in items:
                 code = item.get("code") if isinstance(item, dict) else None
-                if code not in self.codes.get(group, {}):
+                if not self.has_code(group, code):
                     found.append(f"{key} code '{code}' is not in {CODES_FILE} under '{group}'")
         return found
+
+    def has_code(self, group: str, code: Any) -> bool:
+        """True when code is text and is in the group of the codes file."""
+        return isinstance(code, str) and code in self.codes.get(group, {})
 
     def doc_errors(self, schema: str, doc: Any) -> list[str]:
         validator = self.validators.get(schema)
@@ -101,11 +108,19 @@ class Checker:
         found = [f"{'/'.join(map(str, e.absolute_path)) or '(top)'}: {e.message}" for e in validator.iter_errors(doc)]
         return found + self.code_errors(schema, doc)
 
+    def known_folder(self, path: Path) -> bool:
+        """True when the folder of an example names a shape that can be used."""
+        return path.parent.name in self.validators
+
     def check_examples(self) -> dict[str, Any]:
         bases: dict[str, Any] = {}
+        for kind in ("valid", "invalid"):
+            for folder in sorted(p for p in (self.examples / kind).glob("*") if p.is_dir()):
+                if folder.name not in self.validators and folder.name not in self.broken:
+                    self.err(f"{kind}/{folder.name}: the folder names no shape in standards/schemas")
         for path in sorted((self.examples / "valid").glob("*/*.json")):
             schema, where = path.parent.name, path.relative_to(self.examples)
-            if schema in self.broken:
+            if not self.known_folder(path):
                 continue
             doc = load(path)
             for problem in self.doc_errors(schema, doc):
@@ -118,7 +133,7 @@ class Checker:
             if not list((self.examples / "invalid" / schema).glob("*.json")):
                 self.err(f"{schema}: has no planted bad document under invalid/")
         for path in sorted((self.examples / "invalid").glob("*/*.json")):
-            if path.parent.name in self.broken:
+            if not self.known_folder(path):
                 continue
             if not self.doc_errors(path.parent.name, load(path)):
                 self.err(f"{path.relative_to(self.examples)}: a planted bad document must fail, but it passes")
@@ -130,16 +145,29 @@ class Checker:
     def check_codes(self, where: str, expect: dict) -> None:
         for key, group in EXPECT_GROUPS.items():
             value = expect.get(key)
-            if value is not None and value not in self.codes.get(group, {}):
+            if value is not None and not self.has_code(group, value):
                 self.err(f"{where}: expect.{key} '{value}' is not in {CODES_FILE} under '{group}'")
-        for value in expect.get("notice_one_of", []):
-            if value not in self.codes.get("notices", {}):
+        one_of = expect.get("notice_one_of", [])
+        if not isinstance(one_of, list):
+            self.err(f"{where}: expect.notice_one_of must be a list")
+            one_of = []
+        for value in one_of:
+            if not self.has_code("notices", value):
                 self.err(f"{where}: notice '{value}' is not in {CODES_FILE} under 'notices'")
+        count = expect.get("warning_count")
+        if count is not None and (not isinstance(count, int) or isinstance(count, bool)):
+            self.err(f"{where}: expect.warning_count must be a whole number")
         for step, results in STEP_RESULTS.items():
-            code = (expect.get(step) or {}).get("code")
+            result = expect.get(step)
+            if result is None:
+                continue
+            if not isinstance(result, dict):
+                self.err(f"{where}: expect.{step} must be an object")
+                continue
+            code = result.get("code")
             if code is None:
                 continue
-            entry = self.codes.get("codes", {}).get(code)
+            entry = self.codes.get("codes", {}).get(code) if isinstance(code, str) else None
             if entry is None:
                 self.err(f"{where}: {step} code '{code}' is not in {CODES_FILE} under 'codes'")
             elif entry.get("result") not in results:
@@ -156,12 +184,13 @@ class Checker:
             if key in expect:
                 doc["credential"][key] = expect[key]
         missing = expect.get("missing")
+        missing_list = missing if isinstance(missing, list) else []
         sources = []
         if "source" in expect:
             sources.append({"kind": expect["source"], "used": True, "fields": list(FIELDS)})
         if "skipped_source" in expect:
             skipped = {"kind": expect["skipped_source"], "used": False, "skipped": "partial"}
-            skipped["fields"] = [f for f in FIELDS if f not in (missing or [])]
+            skipped["fields"] = [f for f in FIELDS if f not in missing_list]
             if missing is not None:
                 skipped["missing"] = missing
             sources.append(skipped)
@@ -179,8 +208,11 @@ class Checker:
             if key in expect:
                 doc["problems"] = [item(expect[key])]
         if "warning" in expect:
-            doc["warnings"] = [{"code": expect["warning"], "message": "A warning."}] * expect.get("warning_count", 1)
-        notices = [expect["notice"]] if expect.get("notice") is not None else expect.get("notice_one_of", [])
+            count = expect.get("warning_count", 1)
+            count = count if isinstance(count, int) and not isinstance(count, bool) else 1
+            doc["warnings"] = [{"code": expect["warning"], "message": "A warning."}] * count
+        one_of = expect.get("notice_one_of", [])
+        notices = [expect["notice"]] if expect.get("notice") is not None else one_of if isinstance(one_of, list) else []
         if not notices:
             return [doc]
         docs = []
@@ -194,7 +226,7 @@ class Checker:
     def expected_live_test(base: dict, expect: dict) -> list[dict]:
         doc = copy.deepcopy(base)
         for step in STEP_RESULTS:
-            if step in expect:
+            if isinstance(expect.get(step), dict):
                 result = {k: v for k, v in expect[step].items() if k in ("ok", "code")}
                 doc[step].update(result)
                 if doc[step].get("code") is not None:
