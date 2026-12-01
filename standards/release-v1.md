@@ -22,7 +22,7 @@ The standard describes what is true on the `main` branch of each repository on 2
 
 ## Scope
 
-A release here is a version on PyPI and a GitHub release that come from one signed tag. The tag push starts the release workflow. The workflow builds the files once. It then uploads them to PyPI and makes the GitHub release.
+A release here is a version on PyPI and a GitHub release that come from one signed tag. The tag push starts the release workflow. The workflow builds the files that it uploads once. It then uploads them to PyPI and makes the GitHub release.
 
 This repository, bau-claude-skills, publishes nothing to PyPI. It holds the skills and the standards. The standard covers only the six tool repositories.
 
@@ -132,7 +132,7 @@ Every release workflow checks these things before anything is uploaded. A gate i
 - **The version.** The tag is `v` plus the version of the package.
 - **The changelog.** `CHANGELOG.md` has a section for the version.
 - **Lint and tests.** They pass on the tagged commit.
-- **The build.** The workflow builds the wheel and the source package once.
+- **The build.** The files that are uploaded come from one build of the wheel and the source package. In cja-audit-log-monitor, the job `ci` also builds the package once more as a check, and that build is not uploaded.
 - **The installed wheel.** The workflow installs the built wheel in a new environment and runs the command.
 
 Nothing is uploaded unless the build ended with success. The upload is its own job, and it lists the build in `needs`. In sdr-grader it waits for the build through other jobs. GitHub starts a job only when every job that it needs ended with success. So a failed gate stops the run before the upload. The upload job uploads the files that the build job made and checked, and it does not build again. The [release model](#nothing-is-uploaded-unless-the-build-ended-with-success) names the jobs that each upload job waits for, and the test that pins it.
@@ -148,7 +148,7 @@ The table shows which repository has which gate. A mark means that the gate is i
 | Changelog has a section for the version | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Lint | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Tests | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| One build of the wheel and the source package | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| The uploaded files come from one build | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Smoke test of the installed wheel | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | README links in the package work on PyPI | ✓ | ✓ | ✓ | | | ✓ |
 | Version files agree | ✓ | ✓ | | | | ✓ |
@@ -217,11 +217,16 @@ The jobs after the upload check what was published. They compare the public file
 | GitHub release assets equal the built files | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Provenance for each file | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Time limit on every wait | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| A real mismatch fails at once | ✓ | ✓ | ✓ | | ✓ | ✓ |
+| A wrong digest fails at once | ✓ | ✓ | ✓ | | ✓ | ✓ |
+| A file on PyPI that was not built fails at once | | ✓ | ✓ | | ✓ | ✓ |
 
-PyPI and GitHub can take some minutes to show a new version. So each check tries again a bounded number of times, and the job's time limit is above the sum of its waits. A wrong digest, or a file that was not built, is a real mismatch. It fails the job at once and is never tried again.
+PyPI and GitHub can take some minutes to show a new version. So each check tries again a bounded number of times, and the job's time limit is above the sum of its waits. A wrong digest, or a file on PyPI that was not built, is a real mismatch. Every workflow fails on a real mismatch in the end. The PyPI wait loop of each workflow sets how soon.
 
-cja-audit-log-monitor works in another way. Its check waits until PyPI lists every built file with the same digest. A wrong digest therefore fails only after its last try, about 10 tries later.
+- cja_auto_sdr waits until the file names on PyPI equal the built names. A wrong digest then fails at once. A file that was not built keeps the names apart, so it fails only after the last of 20 tries.
+- aa_auto_sdr and aa-health-duckdb wait until PyPI lists every built file. They then compare names and digests, so both kinds of mismatch fail at once at that point.
+- cja-audit-log-monitor waits until PyPI lists the built files with the same digests. Both kinds of mismatch fail only after the last of 10 tries.
+- sdr-visualizer fails at once on a file that was not built. It fails at once on a wrong digest after PyPI lists every built file.
+- sdr-grader waits only while PyPI has no page for the version, or answers with a passing fault, e.g., HTTP 503. It then fails at once on both kinds of mismatch.
 
 The provenance checks differ in what they ask.
 
@@ -266,12 +271,18 @@ sdr-grader 1.8.1 is the one real case. Its tag `v1.8.1` exists, and no file of 1
 
 ### sdr-grader
 
-sdr-grader has its own recovery table in its checklist. Follow it, not the steps above. It differs in these ways.
+sdr-grader has its own [recovery table](https://github.com/brian-a-au/sdr-grader/blob/main/docs/RELEASE_CHECKLIST.md#recovery-procedure). Follow it, not the steps above. Before each rerun, find the state of the release in the table and use only the recovery of that row.
 
-- Before publication, when the exact draft exists, the recovery is a complete rerun ("Re-run all jobs"). `build` does not run again, and `recover` takes the files from the draft.
-- When no draft exists and nothing is on PyPI, rerun nothing. Release a new version.
-- A rerun of the failed jobs is used only for the public checks and the last job. GitHub skipped jobs behind a success condition in such reruns.
-- The upload skips a file that PyPI already holds with the same digest.
+| State of the release | Recovery |
+|---|---|
+| No exact draft exists, and no file is on PyPI. A job before the draft failed. | Rerun nothing. Keep the tag, and release a new version from a new commit. |
+| No file is on PyPI, and the release is still a draft with the exact files. | A complete rerun ("Re-run all jobs"). |
+| Some files are on PyPI with the right digests, and the exact draft exists. | A complete rerun. Only the missing file is uploaded. |
+| All files are on PyPI with the right digests, and the exact draft exists. | A complete rerun. The upload is skipped, and publication goes on with the same files. |
+| A file name or a digest on PyPI differs from the built files. | Stop. Upload nothing, and do not publish the draft. Choose a new version only after a review. |
+| The GitHub release is public, and a check of the public files fails. | "Re-run failed jobs" only. Never build or replace a file. |
+
+In a complete rerun, `build` does not run again. `recover` takes the files from the draft and checks them. The checklist also says why a rerun of the failed jobs is not used for a job behind a success condition. GitHub skipped such jobs in these reruns.
 
 ### Has a repository used this recovery?
 
