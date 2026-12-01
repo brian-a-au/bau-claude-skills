@@ -318,7 +318,7 @@ In a complete rerun, `build` does not run again. `recover` takes the files from 
 - **Release workflow.** `release.yml`. Its jobs run in this order: `build` → `publish` → `github-release` → `verify-release`.
 - **Release doc.** [`RELEASING.md`](https://github.com/brian-a-au/aa_auto_sdr/blob/main/RELEASING.md)
 - **Version files.** `src/aa_auto_sdr/core/version.py` is the single source. `tests/test_version.py` holds the expected version. `scripts/check_version_sync.py` checks that `pyproject.toml` and the top changelog heading agree with `version.py`.
-- **Changelog.** A heading per version, with the version in brackets and the date, e.g., `## [1.26.1]`.
+- **Changelog.** A heading per version, e.g., `## [1.26.1] — 2026-11-30`.
 - **Release assets.** Wheel, source package, `SHA256SUMS`
 - **Own additions.**
   - A dry run with "Run workflow". It runs `build` only.
@@ -392,7 +392,7 @@ In a complete rerun, `build` does not run again. `recover` takes the files from 
   10. `verify-completion`
 - **Release doc.** [`docs/RELEASE_CHECKLIST.md`](https://github.com/brian-a-au/sdr-grader/blob/main/docs/RELEASE_CHECKLIST.md)
 - **Version files.** `src/sdr_grader/__init__.py`. `scripts/check_version_sync.py` checks it with the changelog and other files.
-- **Changelog.** A heading per version, with the version and the date, e.g., `## 1.8.2`, under an `Unreleased changes` section.
+- **Changelog.** A heading per version, e.g., `## 1.8.2 — 2026-12-01`, under an `Unreleased changes` section.
 - **Release assets.** Wheel, source package, `release-artifacts.json`
 - **Own additions.**
   - Release tiers. Each release is in one of three tiers, from patch to full.
