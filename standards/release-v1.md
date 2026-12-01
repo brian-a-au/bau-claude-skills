@@ -89,15 +89,20 @@ sdr-grader works in another way. Its upload job `publish-pypi` does not list `bu
 | Unattended runs | Never publish, e.g., a scheduled job or CI. |
 | Anyone else | Cannot create a `v*` tag, because a tag ruleset stops them. |
 
-The release docs of cja_auto_sdr and aa_auto_sdr state the agent rule. The sdr-grader checklist says that the owner, or a helper on the owner's go, pushes the tag.
+Two repositories state the agent rule. In cja_auto_sdr it is in `RELEASING.md` and `AGENTS.md`. In aa_auto_sdr it is in `AGENTS.md` and `CLAUDE.md`. The sdr-grader checklist says that the owner, or a helper on the owner's go, pushes the tag.
 
 ## The release steps
 
-These steps hold in every repository. Each repository's release doc adds its own steps, e.g., a record.
+These steps are the common path in the six repositories. Each repository's release doc adds its own steps, e.g., a record. Steps 2 and 3 differ per repository, as they say.
 
 1. **Open the release pull request.** It sets the new version in the version files and adds the changelog section. The section of each repository below names its files.
-2. **Merge it and wait for the checks on `main`.** `main` is protected, so the required checks must pass first. Use `gh pr merge <number> --merge`.
-3. **Optional dry run.** Where the repository has one, choose "Run workflow" on the `release` workflow, or run `gh workflow run release.yml --ref main`. It runs the build job and uploads nothing.
+2. **Merge it and wait for the checks on `main`.** `main` is protected, so the required checks must pass first. Use the merge method that the repository's release doc gives.
+   - A merge commit, with `gh pr merge <number> --merge`, in these repositories: cja_auto_sdr, aa_auto_sdr, aa-health-duckdb.
+   - No method named, in these repositories: cja-audit-log-monitor, sdr-visualizer, sdr-grader. The record of sdr-grader 1.8.2 names a squash merge.
+3. **Optional dry run.** Where the repository has one, choose "Run workflow" on the `release` workflow, or run `gh workflow run release.yml --ref main`. A dry run runs every job before the upload and uploads nothing.
+   - It runs `build` in these repositories: cja_auto_sdr, aa_auto_sdr, aa-health-duckdb.
+   - In sdr-visualizer it runs `browser-perf` and `build`.
+   - cja-audit-log-monitor has no dry run. In sdr-grader, "Run workflow" starts a test harness, not a dry run of a release.
 4. **Get the go.** The owner gives the go for the version and the merge commit, by its hash.
 5. **Make the tag.** Make a signed, annotated tag on the merge commit.
 
@@ -184,7 +189,7 @@ The workflow makes the GitHub release. Nobody makes a release by hand, and nobod
 
 In every repository the GitHub release becomes public only after the PyPI upload. In cja-audit-log-monitor, the job `github-release` writes `SHA256SUMS` itself, from the files that the build job made.
 
-sdr-grader makes a draft release right after the build, before the smoke jobs. The draft holds the built files. The job `publish-github` checks that the draft still holds the exact files, and then it publishes the draft. It runs in the `github-release` environment, which allows only `v*.*.*` tags and has no required reviewer.
+sdr-grader makes a draft release right after the build, before the smoke jobs. The draft holds the built files. The job `publish-github` checks that the draft still holds the exact files, and then it publishes the draft. On a tag push it runs in the `github-release` environment, which allows only `v*.*.*` tags and has no required reviewer. On a run started by hand it runs in the `release-verifier-harness` environment.
 
 ## The PyPI release
 
@@ -199,11 +204,11 @@ These answers of the public GitHub API confirm the environments on 2026-12-01.
 - Each of the six repositories has a `pypi` environment with the tag rule `v*.*.*` and no required reviewer.
 - sdr-grader also has a `github-release` environment with the tag rule `v*.*.*` and no required reviewer.
 
-The sdr-grader upload job runs in the environment `release-verifier-harness` when the run was started by hand. That run publishes nothing.
+On a run started by hand, the sdr-grader jobs `publish-pypi` and `publish-github` run in the environment `release-verifier-harness`. That run publishes nothing.
 
 ## The checks after the upload
 
-The last job of each workflow checks what was published. It compares the public files with the files that the build job made.
+The jobs after the upload check what was published. They compare the public files with the files that the build job made.
 
 | Check | cja_auto_sdr | aa_auto_sdr | aa-health-duckdb | cja-audit-log-monitor | sdr-visualizer | sdr-grader |
 |---|---|---|---|---|---|---|
@@ -330,7 +335,7 @@ sdr-grader has its own recovery table in its checklist. Follow it, not the steps
 - **Command.** `cja-audit-log-monitor`
 - **Release workflow.** `release.yml`. Its jobs run in this order: `ci` → `build` → `publish` → `github-release` → `verify`.
 - **Release doc.** [`docs/development.md`](https://github.com/brian-a-au/cja-audit-log-monitor/blob/main/docs/development.md#releases), section "Releases"
-- **Version files.** `version` in `pyproject.toml` and in `known-differences.json`.
+- **Version files.** `version` in `pyproject.toml` and `tool_version` in `known-differences.json`.
 - **Changelog.** Change fragments. Each pull request adds a file to `changes/`. At release time, `python scripts/changelog.py release <version>` writes the dated section, e.g., `## [0.1.7] - 2026-11-30`, and deletes the fragments.
 - **Release assets.** Wheel, source package, `SHA256SUMS`
 - **Own additions.**
@@ -348,7 +353,7 @@ sdr-grader has its own recovery table in its checklist. Follow it, not the steps
   - `pyproject.toml`
   - `src/sdr_visualizer/__init__.py`
   - `uv.lock`
-  - `known-differences.json`
+  - `tool_version` in `known-differences.json`
 - **Changelog.** A heading per version, e.g., `## [1.3.4] - 2026-11-30`, with a link definition for the version.
 - **Release assets.** Wheel, source package, `SHA256SUMS`
 - **Own additions.**
