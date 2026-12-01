@@ -34,7 +34,7 @@ A change that does not change the installed package needs no release, e.g., a ch
 |---|---|---|---|---|---|---|
 | cja_auto_sdr | `cja-auto-sdr` | 3.14.1 | `release.yml`, 4 jobs | [`RELEASING.md`](https://github.com/brian-a-au/cja_auto_sdr/blob/main/RELEASING.md) | No | Dry run, version sync check, test count check |
 | aa_auto_sdr | `aa-auto-sdr` | 1.26.1 | `release.yml`, 4 jobs | [`RELEASING.md`](https://github.com/brian-a-au/aa_auto_sdr/blob/main/RELEASING.md) | No | Dry run, version sync check, smoke test on each supported Python |
-| aa-health-duckdb | `aa-health-duckdb` | 0.1.24 | `release.yml`, 4 jobs | [`docs/development.md`](https://github.com/brian-a-au/aa-health-duckdb/blob/main/docs/development.md#release-a-new-version) | No | Dry run, version sync check, a check of the data files in the wheel |
+| aa-health-duckdb | `aa-health-duckdb` | 0.1.25 | `release.yml`, 4 jobs | [`docs/development.md`](https://github.com/brian-a-au/aa-health-duckdb/blob/main/docs/development.md#release-a-new-version) | No | Dry run, version sync check, a check of the data files in the wheel |
 | cja-audit-log-monitor | `cja-audit-log-monitor` | 0.1.7 | `release.yml`, 5 jobs | [`docs/development.md`](https://github.com/brian-a-au/cja-audit-log-monitor/blob/main/docs/development.md#releases) | No | Change fragments, version sync check, local `scripts/ci.sh` |
 | sdr-visualizer | `sdr-visualizer` | 1.3.4 | `release.yml`, 5 jobs | [`docs/RELEASING.md`](https://github.com/brian-a-au/sdr-visualizer/blob/main/docs/RELEASING.md) | Yes | Release tiers, browser job, gate scripts |
 | sdr-grader | `sdr-grader` | 1.8.2 | `release.yml`, 12 jobs | [`docs/RELEASE_CHECKLIST.md`](https://github.com/brian-a-au/sdr-grader/blob/main/docs/RELEASE_CHECKLIST.md) | Yes | Release tiers, draft release first, its own recovery table |
@@ -164,12 +164,15 @@ The table shows which repository has which gate. A mark means that the gate is i
 
 Some gates work in their own way in some repositories.
 
+- In cja_auto_sdr, `scripts/check_pypi_readme_links.py` checks the README links. It reads the README with `markdown-it-py`. `build` runs it on `README.md` and again on the built packages. A test in `tests/test_check_pypi_readme_links.py` checks `README.md` with it too.
+- In aa_auto_sdr, `scripts/check_distribution_readme_links.py` checks the README links in the built packages. It reads the README with `markdown-it-py`. It runs in `build`. The job `gate` of `release-gate.yml` runs it for each pull request too. That job installs the dev group to run it.
+- In aa-health-duckdb, a step of `build` checks the README links in the built wheel. The step has no script of its own.
 - In cja-audit-log-monitor, lint and the tests run in the job `ci`, which calls `ci.yml`. The build job stops when the repository is private, because `ci.yml` then skips its jobs.
 - In cja-audit-log-monitor, `scripts/check_version_sync.py` checks that the version files agree. `scripts/check_pypi_readme_links.py` checks the README links in the built packages. Both run in `build`, and the job `ci` and `scripts/ci.sh` run them too.
 - In sdr-visualizer, the browser tests and the performance gates run in the job `browser-perf`. `scripts/release_gates.py` checks the tag and the changelog. Its command `versions` checks that the version files agree, and the `version-sync` check of each pull request runs it too. Its command `readme-links` checks the README links in the built packages, and the `lint` check of each pull request runs it too.
-- In sdr-grader, `scripts/check_version_sync.py --tag` checks that the tag matches the version. It also checks the dated changelog heading. The smoke test installs the wheel and the source package on four Python versions. The upload job checks the files against `release-artifacts.json` and their attestations, not against `SHA256SUMS`.
+- In sdr-grader, `scripts/check_version_sync.py --tag` checks that the tag matches the version. It also checks the dated changelog heading. `scripts/verify_published_readme.py` checks the README links in `verify-prepublication`, before the upload. It checks the description on PyPI again after the upload. The smoke test installs the wheel and the source package on four Python versions. The upload job checks the files against `release-artifacts.json` and their attestations, not against `SHA256SUMS`.
 - In aa-health-duckdb, `scripts/check_version_sync.py` checks that the version files agree. The lint workflow runs it for each pull request too.
-- In aa-health-duckdb, the smoke test reads the version of the installed package with Python. The command `ahd --version` is on `main` but not in a release yet.
+- In aa-health-duckdb, the smoke test reads the version of the installed package with Python. It does not run `ahd --version`, which came with 0.1.25.
 
 ## The GitHub tag and the GitHub release
 
@@ -187,11 +190,11 @@ So only the owner's account can create a release tag. Once a release tag exists,
 These release docs name both rulesets.
 
 - cja_auto_sdr, `RELEASING.md`
+- aa_auto_sdr, `RELEASING.md`
 - aa-health-duckdb, `docs/development.md`
 - cja-audit-log-monitor, `docs/development.md`
 - sdr-visualizer, `docs/RELEASING.md`
-
-The release docs of aa_auto_sdr and sdr-grader do not name both rulesets.
+- sdr-grader, `docs/RELEASE_CHECKLIST.md`, in "Hosted controls"
 
 ### How each workflow makes the GitHub release
 
@@ -237,11 +240,11 @@ The jobs after the upload check what was published. They compare the public file
 | Provenance for each file | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Time limit on every wait | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | A wrong digest fails at once | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| A file on PyPI that was not built fails at once | | ✓ | ✓ | ✓ | ✓ | ✓ |
+| A file on PyPI that was not built fails at once | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 
 PyPI and GitHub can take some minutes to show a new version. So each check tries again a bounded number of times, and the job's time limit is above the sum of its waits. A wrong digest, or a file on PyPI that was not built, is a real mismatch. Every workflow fails on a real mismatch in the end. The PyPI wait loop of each workflow sets how soon.
 
-- cja_auto_sdr waits until the file names on PyPI equal the built names. A wrong digest then fails at once. A file that was not built keeps the names apart, so it fails only after the last of 20 tries.
+- cja_auto_sdr waits only while PyPI does not list every built file, for at most 20 tries. It fails at once on both kinds of mismatch.
 - aa_auto_sdr and aa-health-duckdb wait until PyPI lists every built file. They then compare names and digests, so both kinds of mismatch fail at once at that point.
 - cja-audit-log-monitor waits only while PyPI does not list every built file, for at most 10 tries. It fails at once on both kinds of mismatch.
 - sdr-visualizer fails at once on a file that was not built. It fails at once on a wrong digest after PyPI lists every built file.
@@ -309,7 +312,7 @@ In a complete rerun, `build` does not run again. `recover` takes the files from 
 |---|---|---|
 | cja_auto_sdr | No | `RELEASING.md` |
 | aa_auto_sdr | No | `RELEASING.md` |
-| aa-health-duckdb | No | `docs/development.md` |
+| aa-health-duckdb | No. Its release 0.1.25 needed no recovery. | `docs/development.md` |
 | cja-audit-log-monitor | No | `docs/development.md` |
 | sdr-visualizer | No | `docs/RELEASING.md` |
 | sdr-grader | Yes, in the runs of 1.8.0 and 1.8.1 | `docs/RELEASE_CHECKLIST.md`, `docs/releases/1.8.2-readiness.md` |
@@ -351,14 +354,14 @@ In a complete rerun, `build` does not run again. `recover` takes the files from 
 - **Release workflow.** `release.yml`. Its jobs run in this order: `build` → `publish` → `github-release` → `verify`.
 - **Release doc.** [`docs/development.md`](https://github.com/brian-a-au/aa-health-duckdb/blob/main/docs/development.md#release-a-new-version), section "Release a new version"
 - **Version files.** `version` in `pyproject.toml` holds the version. `uv.lock` and `tool_version` in `known-differences.json` repeat it, and `scripts/check_version_sync.py` checks that they agree. The release pull request also puts the new tag in the download links of `docs/email-alerts.md` and `docs/slack-alerts.md`, and tests check it.
-- **Changelog.** A heading per version, e.g., `## 0.1.24 (2026-11-30)`, under an `Unreleased` section.
+- **Changelog.** A heading per version, e.g., `## 0.1.25 (2026-12-01)`.
 - **Release assets.** Wheel, source package, `SHA256SUMS`
 - **Own additions.**
   - A dry run with "Run workflow". It runs `build` only.
   - `scripts/check_version_sync.py` runs in `build` before the build, also on a dry run.
   - Lint also runs `mypy`. The tests have a coverage gate of 95%.
   - `scripts/check_wheel.py` runs the installed wheel on made-up data, so a missing data file stops the release.
-  - `ahd --version` is in the `Unreleased` section of the changelog. It comes with the next release.
+  - `ahd --version` came with 0.1.25. The smoke test does not run it.
 
 ### cja-audit-log-monitor
 
@@ -430,12 +433,12 @@ In a complete rerun, `build` does not run again. `recover` takes the files from 
 
 ## Known limits
 
-- Each repository changed its release workflow on 2026-12-01, after its last release. The new gates and the new checks after the upload have not yet run in a real release in any repository. They run first on the next tag. This also holds for the checks that cja-audit-log-monitor added later on 2026-12-01.
+- Each repository changed its release workflow on 2026-12-01. The new gates and the new checks after the upload have run in one real release, aa-health-duckdb 0.1.25. The upload with no approval step ran in that release too. In the other five repositories, none of these has run in a real release yet. They run there first on the next tag.
 - In sdr-grader, the draft-first order and the README link check ran in the 1.8.2 release. These parts are new since 1.8.2.
   - The signed tag gate
   - `scripts/retry_gh.py`
   - The release with no approval step
-- The smoke test of aa-health-duckdb reads the version of the installed package with Python. It can use `ahd --version` once a release has that command.
+- The smoke test of aa-health-duckdb reads the version of the installed package with Python. It does not run `ahd --version`, although 0.1.25 has that command.
 
 ## Versions of this standard
 
