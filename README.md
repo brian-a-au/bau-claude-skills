@@ -74,6 +74,8 @@ The two monitoring skills wrap these tools. They do not use SDR snapshots. Each 
 
 The [`standards/`](standards/) folder holds the rules that these tools share. The first one is the [Adobe credentials standard](standards/adobe-credentials-v1.md). It says how a tool finds, checks, shows and protects an Adobe credential, and it comes with shared test cases that each tool runs. The standard is a target, and each tool repo lists the rules it does not meet yet in its `known-differences.json` file.
 
+The second one is the [release standard](standards/release-v1.md). It says how each tool repo releases a new version to PyPI and GitHub from one signed tag. It also lists the checks that each release workflow makes before and after the upload.
+
 Level 3 of the standard is one strict order for the credential lookup. `cja-audit-log-monitor` applies it since 0.1.6. `aa_auto_sdr` 1.26.0, `cja_auto_sdr` 3.14.0 and `ahd` 0.1.23 do not apply it yet. They print a notice when Level 3 would give a different result, and they plan to apply it in 1.27.0, 3.15.0 and 0.2.0. Those releases can change which credential a tool uses.
 
 ## Installation
