@@ -17,6 +17,8 @@ The rules have three levels. The levels are ordered by how much a rule can chang
 | 2, visibility | The tools share field names, variable names and a profile folder per product. Each tool has a config check that does not call Adobe, and a live test that reports sign-in and product access as two results with shared codes. | L2.1 to L2.6 |
 | 3, strict lookup | A tool looks for a credential in one order and takes all four fields from one source. A tool has no default scopes. A value in `.env` is read as written. | L3.1 to L3.4 |
 
+The standard also gives a fixed form for a notice or an error that a tool prints on stderr, `Notice [code]: message` and `Error [code]: message`. The form is advice in version 1. With it, a tool that runs another tool as a child process can show that tool's notices and errors.
+
 The standard says that Levels 1 and 2 do not change which credential a tool uses, and that Level 3 can. Rule L2.4 is a known exception, which the standard lists under its known faults. A tool therefore first prints a notice when a Level 3 rule would change the result, and applies the rule in a later release that it names.
 
 The standard is a target. It does not describe any one tool as it is today. Each tool repo has a `known-differences.json` file that lists the rules the tool does not meet yet.
