@@ -19,6 +19,7 @@ The shared test cases are in [`cases/adobe-credentials-v1/`](cases/adobe-credent
 - **Source.** One place a credential can come from, e.g., a profile.
 - **Product.** `aa` for Adobe Analytics tools and `cja` for Customer Journey Analytics tools.
 - **Notice.** One line on stderr that says a later release will act differently. A notice never changes the result of the run.
+- **Error line.** One line on stderr that gives the code of an error from the codes file, when a credential lookup stops the run.
 
 ## The three levels
 
@@ -27,6 +28,21 @@ The rules have three levels. The levels are ordered by how much a rule can chang
 - **Level 1, safety.** Every tool meets these rules in its next release. None of them changes which credential a tool uses.
 - **Level 2, visibility.** Every tool meets these rules in its next release. They add output and options, and they change no lookup result.
 - **Level 3, strict lookup.** These rules can change which credential a tool uses. A tool first ships a release that prints a notice when the rule would change the result. It applies the rule in a later release that it names, as the section on Level 3 says.
+
+## Lines on stderr
+
+A tool can print a notice, and an error that stops a credential lookup, in a fixed form. With this form, a tool that runs another tool as a child process can find these lines in the child's stderr and show them, while it hides the rest of that output.
+
+- A notice line is `Notice [code]: message`.
+- An error line is `Error [code]: message`.
+
+`code` is a code from [`codes-v1.json`](codes-v1.json), under `notices` or under `errors`. `message` is the rest of the line. Rule L1.1 applies to it, so it holds no character of the secret. A tool prints each such line once per run.
+
+A tool that runs another tool as a child process, and hides the child's stderr, may print the child's notice lines and error lines on its own stderr. It prints each line once, and it removes terminal control characters from the line first.
+
+In version 1 the form is advice. A tool that prints its notices and errors in another form still meets the standard. No case tests the form. A later version can make it a rule.
+
+The form helps most with Level 3. Rule L3.2 stops a run with `partial_source` where a tool used to skip the source and go on. A person who runs the tool through another tool sees the reason only when the error line reaches them.
 
 ## Level 1: safety
 
@@ -210,6 +226,16 @@ A review of the first tool releases against version 1 found these faults. A fix 
 The version is in the file names. Version 1 was changed twice on 2026-11-29, before any tool had made a release against it. From the first release of a tool against version 1 on, a change that would make a passing tool fail gets a new version number, and the old files stay. A change that cannot make a passing tool fail can go into the files of the current version, and the list below names it with its date.
 
 ## Changes to version 1
+
+### 2026-12-02
+
+This change adds advice on the form of a line on stderr. No case, no shape and no code changed.
+
+#### Changes that cannot make a tool fail
+
+- The new section "Lines on stderr" gives a fixed form for a notice line, `Notice [code]: message`, and for an error that stops a credential lookup, `Error [code]: message`. The form is advice in version 1.
+- Before this change, the standard gave the error codes only for the output of the config check. A tool that runs another tool as a child process and hides its stderr, e.g., sdr-grader, had no way to find the error that stopped the child's lookup. The section says that such a tool may print the child's notice lines and error lines.
+- "Words used here" has the new term "Error line".
 
 ### 2026-11-30
 
