@@ -1,6 +1,6 @@
 # cja-auto-sdr reference
 
-Full flag matrix for the `cja_auto_sdr` CLI. Verified 2026-09-22. The credential parts were checked against 3.14.0 on 2026-11-29. The command is `cja_auto_sdr`; the PyPI package is `cja-auto-sdr`.
+Full flag matrix for the `cja_auto_sdr` CLI. Verified 2026-09-22. The credential parts and `--format ossie` were checked against 3.15.0 on 2026-12-08. The command is `cja_auto_sdr`; the PyPI package is `cja-auto-sdr`.
 
 ## Install
 
@@ -39,7 +39,9 @@ The client ID is masked everywhere as the first 4 characters, `****` and the las
 
 Live test codes: `bad_client_id`, `bad_secret`, `scopes_rejected` and `sign_in_failed` at sign-in. `no_product_access` (CJA answered HTTP 401 or 403), `product_check_failed` (CJA answered, but the answer shows neither access nor missing access) and `unreachable` (no answer) for the data views call. HTTP 429 or a 5xx status at sign-in is always `sign_in_failed`. Config check problems include `file_unreadable` (a file that is missing, is not valid JSON or is not one JSON object) and `no_credential`.
 
-Notices start with `Notice [code]:` on stderr and never change the result or the exit code. They say what release 3.15.0 will change: `dotenv_and_config_differ`, `partial_source_skipped`, `mixed_sources`, `profile_and_config_both_given` and `dotenv_value_replaced`. 3.15.0 will apply one strict lookup order. In it, `--profile` with `--config-file` will be an error, and each `.env` value will be read as written. The warning `file_readable_by_others` asks you to run `chmod 600` on a credential file.
+Since 3.15.0 the lookup order is `--profile` or `--config-file`, then `CJA_PROFILE`, then the environment variables, then `.env` in the working folder, then `./config.json`. The first source that holds any field is used whole. Lookup errors include `partial_source` (the source lacks a field, and the error names it), `profile_and_config_both_given`, `file_unreadable` and `no_credential`. A lookup error prints one line `Error [code]: message` on stderr, or a JSON log record with `--log-format json`.
+
+The one notice is `dotenv_and_config_differ`, on a line that starts with `Notice [code]:`. It never changes the result or the exit code. Warnings start with `Warning [code]:`. The warning `file_readable_by_others` asks you to run `chmod 600` on a credential file. The tool's own warnings are `profile_dotenv_not_read`, `dotenv_name_not_read`, `dotenv_value_read_as_written`, `dotenv_unreadable` and `upper_case_key`.
 
 ## Generation and discovery
 
@@ -63,7 +65,7 @@ Discovery modifiers: `--filter PATTERN` (regex), `--sort name|id|type`.
 
 | Flag | Values / notes |
 |------|----------------|
-| `--format` | `excel` (default), `csv`, `json`, `html`, `markdown`, `notion`, `all` |
+| `--format` | `excel` (default), `csv`, `json`, `html`, `markdown`, `notion`, `ossie`, `all`. `ossie` (since 3.15.0) writes an Apache Ossie semantic model (`<base>.ossie.json`) and a portability report (`<base>.ossie.portability.json`). It works only for SDR generation and is not part of `all` |
 | `--output-dir PATH` | Directory (default: current) |
 | `--output PATH` / `-` | File path or stdout |
 | `--open` | Open the generated file |
@@ -105,7 +107,7 @@ Diff modifiers: `--auto-snapshot`, `--keep-last N` (default 30), `--auto-prune`,
 
 ## Notion (CJA-specific)
 
-`--format notion`; `--notion-create-database`; `--notion-prune-orphans [--dry-run]`; `--notion-repair-database [--dry-run]`; `--notion-print-database-schema`. Env: `NOTION_API_KEY`, `NOTION_DATABASE_ID`.
+`--format notion`; `--notion-create-database`; `--notion-prune-orphans [--dry-run]`; `--notion-repair-database [--dry-run]`; `--notion-print-database-schema`. Env: `NOTION_TOKEN`, `NOTION_PARENT_PAGE_ID`, `NOTION_DATABASE_ID`, `NOTION_DATABASE_TITLE`. The tool reads them from the environment, or else from `.env` in the working folder.
 
 ## Git integration
 
@@ -136,7 +138,7 @@ export ORG_ID="your_org_id@AdobeOrg"
 export CLIENT_ID="your_client_id"
 export SECRET="your_client_secret"
 export SCOPES="your_scopes"
-export NOTION_API_KEY="..."           # for --format notion
+export NOTION_TOKEN="..."             # for --format notion
 export NOTION_DATABASE_ID="..."
 ```
 

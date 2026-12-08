@@ -27,13 +27,17 @@ pip install cja-auto-sdr              # pip alternative
 
 Requires Python 3.11+. The CLI command is `cja_auto_sdr` (underscore). For clustering, env, completion, and Notion support: `uv tool install "cja-auto-sdr[full]"`.
 
-The tool looks for the credential in this order:
+Since 3.15.0, the tool looks for the credential in one strict order, Level 3 of the Adobe credentials standard:
 
-1. A profile, from `--profile NAME` or `CJA_PROFILE`.
-2. The environment variables.
-3. The config file, from `--config-file PATH` or `./config.json`. `--config` is a second name for `--config-file`.
+1. `--profile NAME` or `--config-file PATH`. Giving both is the error `profile_and_config_both_given`. `--config` is a second name for `--config-file`.
+2. A profile named by `CJA_PROFILE`.
+3. The environment variables.
+4. A `.env` file in the working folder.
+5. `./config.json`.
 
-Since 3.14.0, every install loads the nearest `.env` file into the environment. The tool looks in the working folder first and then in each parent folder. A variable that is already set keeps its value. So a `.env` file can set the credential variables, and it can also set `CJA_PROFILE`. Set `PYTHON_DOTENV_DISABLED=1` to stop this. Fields: `ORG_ID` (`...@AdobeOrg`), `CLIENT_ID`, `SECRET`, `SCOPES`. The Developer Console project needs both the CJA API and the AEP API. Generate a template with `cja_auto_sdr --sample-config`.
+The first source that holds any credential field is used whole. If it lacks a field, the run stops with the error `partial_source` and names the missing fields. The tool never takes some fields from one source and the rest from another, and it never falls back to a lower source. A profile is its `config.json` only.
+
+The tool reads `.env` as a source of its own and does not load it into the environment. It reads only the working folder, not parent folders, and it reads each value as written, so `${NAME}` is not filled in. Only upper case names count, and `.env` cannot set `CJA_PROFILE`. Set `PYTHON_DOTENV_DISABLED=1` to skip `.env`. Fields: `ORG_ID` (`...@AdobeOrg`), `CLIENT_ID`, `SECRET`, `SCOPES`. All four are required. The Developer Console project needs both the CJA API and the AEP API. Generate a template with `cja_auto_sdr --sample-config`.
 
 For multiple orgs, use profiles (stored in `~/.cja/orgs/<name>/`, or in `$CJA_HOME/orgs/` when `CJA_HOME` is set). A profile name starts with a letter or a digit and has 64 characters or fewer. It holds letters, digits, dots, underscores and hyphens.
 
@@ -62,12 +66,11 @@ cja_auto_sdr --list-dataviews         # list accessible Data Views
 - `product_check_failed` when CJA answers, but the answer shows neither access nor missing access, e.g., HTTP 503 after the retries.
 - `unreachable` when no answer came, at either step.
 
-Release 3.15.0 will use one strict lookup order. Until then, the tool prints a line on stderr that starts with `Notice [code]:` when 3.15.0 would act differently in your setup. A notice never changes the result or the exit code. These are two of the notices:
+When the lookup stops, the tool prints one line on stderr that starts with `Error [code]:`, e.g., `Error [partial_source]: ...`. With `--log-format json` or `--agent-mode`, it is a JSON log record instead, with `code`, `kind` set to `error`, and `missing` for a partial source.
 
-- `partial_source_skipped` means that the environment variables hold only part of a credential, so the tool skipped them. The tool also prints it when a source has every field except the scopes. It then still uses that source, so sign-in cannot start.
-- `dotenv_value_replaced` means that a `.env` value holds `${NAME}` and python-dotenv replaced it. 3.15.0 will read each value in `.env` as written.
+The one notice left is `dotenv_and_config_differ`. The tool prints it when `.env` gives the credential and `./config.json` holds a different one. A notice never changes the result or the exit code. The tool also prints warnings, each on a line that starts with `Warning [code]:`, e.g., `profile_dotenv_not_read` when a profile folder holds a `.env` file, which the tool does not read.
 
-`--profile` together with `--config-file` uses the profile and prints the notice `profile_and_config_both_given`. In 3.15.0 it will be an error.
+Upgrading from 3.14 can change which credential the tool uses. Run `cja_auto_sdr --show-config` to see the source it picks.
 
 ## Generate
 
