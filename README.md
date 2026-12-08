@@ -125,22 +125,24 @@ cp -r skills/* ~/.claude/skills/
 
 ## Requirements
 
-The skills themselves only need Claude Code. Nothing else is required to read the concepts or follow the setup steps.
+The skills only need Claude Code. You do not need anything else to read the concepts or follow the setup steps.
 
-The SDR command line tools that the skills drive need Python 3.11 or newer. Each tool is a separate package on PyPI. Install them with [uv](https://docs.astral.sh/uv/), which is the recommended way:
+The skills drive a set of SDR command line tools. Each tool is a separate package on PyPI. You only need the tools you plan to use. Install each one with [uv](https://docs.astral.sh/uv/), which is the recommended way, or with `pip install` and the same package name.
 
-| Tool | Install |
-| ---- | ------- |
-| `aa_auto_sdr` | `uv tool install aa-auto-sdr` |
-| `cja_auto_sdr` | `uv tool install cja-auto-sdr` |
-| `sdr-grader` | `uv tool install sdr-grader` |
-| `sdr-visualizer` | `uv tool install sdr-visualizer` |
-| `ahd` | `uv tool install aa-health-duckdb` (Python 3.12 or newer) |
-| `cja-audit-log-monitor` | `uv tool install cja-audit-log-monitor` (Python 3.11 or newer) |
+| Tool | Python | Install |
+| ---- | ------ | ------- |
+| `aa_auto_sdr` | 3.11 or newer | `uv tool install aa-auto-sdr` |
+| `cja_auto_sdr` | 3.11 or newer | `uv tool install cja-auto-sdr` |
+| `sdr-grader` | 3.11 or newer | `uv tool install sdr-grader` |
+| `sdr-visualizer` | 3.11 or newer | `uv tool install sdr-visualizer` |
+| `ahd` | 3.12 or newer | `uv tool install aa-health-duckdb` |
+| `cja-audit-log-monitor` | 3.11 or newer | `uv tool install cja-audit-log-monitor` |
 
-You do not need every tool. Install only the ones you plan to use. If you prefer pip, run `pip install` with the same package name, for example `pip install aa-auto-sdr`.
+The tools read live data from Adobe, so they need OAuth Server to Server credentials. Set these up once with the `adobe-analytics-api-setup` skill for Adobe Analytics, or the `adobe-cja-api-setup` skill for CJA. Each tool finds the credentials in one of these ways:
 
-The tools read live data from Adobe, so they need OAuth Server to Server credentials. Set these up once with the `adobe-analytics-api-setup` skill for Adobe Analytics, or the `adobe-cja-api-setup` skill for CJA. `ahd` reads the same profiles as `aa_auto_sdr`, in `~/.aa/orgs/`. `cja-audit-log-monitor` reads the same profiles as `cja_auto_sdr`, in `~/.cja/orgs/`. It can also read environment variables, a `.env` file or its config file. `sdr-grader` and `sdr-visualizer` pass `--profile NAME` to the generator they run.
+- `aa_auto_sdr` and `ahd` read the profiles in `~/.aa/orgs/`.
+- `cja_auto_sdr` and `cja-audit-log-monitor` read the profiles in `~/.cja/orgs/`. `cja-audit-log-monitor` can also read environment variables, a `.env` file or its config file.
+- `sdr-grader` and `sdr-visualizer` pass `--profile NAME` to the generator they run.
 
 ## Checks
 
