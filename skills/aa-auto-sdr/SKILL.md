@@ -27,7 +27,7 @@ pip install aa-auto-sdr              # pip alternative
 
 Requires Python 3.11+. The CLI command is `aa_auto_sdr` (underscore). For completion and Notion support: `uv tool install "aa-auto-sdr[completion,notion]"`. Since 1.26.0, `python-dotenv` is a required dependency, so every install reads `.env`. The `env` extra is now empty, and it still installs.
 
-Credentials resolve in this order: `--profile NAME` or `--config PATH` > `AA_PROFILE` > environment variables > `.env` in the working folder > `config.json` in the working folder. `--config` reads a JSON credential file at any path. `--config` together with `--profile` is an error (exit 2). The four fields always come from one source. A partial source (some fields but not all) is skipped with a notice. Fields: `ORG_ID` (`...@AdobeOrg`), `CLIENT_ID`, `SECRET`, `SCOPES` (for example `openid,AdobeID,additional_info.projectedProductContext`).
+Credentials resolve in this order: `--profile NAME` or `--config PATH` > `AA_PROFILE` > environment variables > `.env` in the working folder > `config.json` in the working folder. `--config` reads a JSON credential file at any path. `--config` together with `--profile` is an error (exit 2). The four fields always come from one source. The lookup uses the first source that holds any of them. If that source holds only some, the run stops with exit 10 and `Error [partial_source]`, which names the missing fields. In `.env`, only the upper-case names are read, and each value is read as written, with no `${NAME}` filled in. Fields: `ORG_ID` (`...@AdobeOrg`), `CLIENT_ID`, `SECRET`, `SCOPES` (for example `openid,AdobeID,additional_info.projectedProductContext`).
 
 For multiple orgs, use profiles (stored in `~/.aa/orgs/<name>/config.json`). A profile name starts with a letter or a digit and has 64 characters or fewer. It holds letters, digits, dots, underscores and hyphens. A name that breaks the rule exits 10 with `invalid profile name`. The tool writes the profile file with mode 0600 and creates new profile folders with mode 0700.
 
@@ -55,12 +55,9 @@ aa_auto_sdr --list-reportsuites       # list accessible report suites
 
 Every command that talks to Adobe makes the same company check. `no_product_access` exits 11, and `product_check_failed` exits 12.
 
-Release 1.27.0 will use one strict lookup order. Until then, the tool prints a line on stderr that starts with `notice:` when 1.27.0 would act differently. A notice never changes the exit code. In the JSON of `--show-config` and `--config-status`, each notice has a code. These are two of them:
+Since 1.27.0, the lookup is strict, as Level 3 of the credentials standard asks. An error that stops the lookup is one line on stderr in the form `Error [code]: message`, e.g., `Error [partial_source]: ...`. A notice is one line in the form `Notice [code]: message`. The only notice is `dotenv_and_config_differ`, which says that `.env` and `config.json` hold different credentials and the run uses `.env`. A notice never changes the exit code. Under `--output -`, the error line comes first and the JSON error envelope is on the last line of stderr.
 
-- `partial_source_skipped` means that the environment variables, `.env` or `config.json` held only part of a credential and were skipped. 1.27.0 will stop with an error here.
-- `dotenv_value_replaced` means that the tool filled in `${NAME}` in a credential field of `.env`. 1.27.0 will read the value as written.
-
-A profile folder that already exists under a name that breaks the rule is still read, with a warning. 1.27.0 will refuse to read it too.
+A profile folder that already exists under a name that breaks the rule is not read and not written. The command exits 10 with `invalid_profile_name`, and the error gives the command that renames the folder.
 
 ## Generate
 
