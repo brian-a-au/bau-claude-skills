@@ -1,6 +1,6 @@
 # aa-auto-sdr reference
 
-Full flag matrix for the `aa_auto_sdr` CLI. Verified 2026-09-22. The credential parts were checked against 1.26.0 on 2026-11-29. The command is `aa_auto_sdr`; the PyPI package is `aa-auto-sdr`. Read-only, Adobe Analytics 2.0 API only, Python 3.11+.
+Full flag matrix for the `aa_auto_sdr` CLI. Verified 2026-09-22. The credential parts were checked against 1.27.0 on 2026-12-08. The command is `aa_auto_sdr`; the PyPI package is `aa-auto-sdr`. Read-only, Adobe Analytics 2.0 API only, Python 3.11+.
 
 ## Install
 
@@ -15,7 +15,7 @@ git clone https://github.com/brian-a-au/aa_auto_sdr && cd aa_auto_sdr && uv sync
 
 ## Credentials
 
-Precedence: `--profile NAME` or `--config PATH` (not both, exit 2) > `AA_PROFILE` > env vars > `.env` in the working folder > `config.json` in the working folder. The four fields always come from one source. A partial env, `.env` or `config.json` source is skipped with a notice. A partial profile or `--config` file exits 10. Every install reads `.env` since 1.26.0. The tool does not search parent folders for it.
+Precedence: `--profile NAME` or `--config PATH` (not both, exit 2) > `AA_PROFILE` > env vars > `.env` in the working folder > `config.json` in the working folder. The four fields always come from one source. The lookup uses the first source that holds any of the four fields. If it holds only some, the run exits 10 with `Error [partial_source]`, which names the missing fields. `.env` is read as written, with upper-case names only. Every install reads `.env` since 1.26.0. The tool does not search parent folders for it.
 
 ```
 ORG_ID="YOUR_ORG_ID@AdobeOrg"
@@ -45,7 +45,7 @@ Profile names: letters, digits, dots, underscores and hyphens, starting with a l
 
 Live test codes: `bad_client_id`, `bad_secret`, `scopes_rejected` and `sign_in_failed` at sign-in. `no_product_access` (no Analytics company, or HTTP 401 or 403), `product_check_failed` (Analytics answered, but the answer shows neither access nor missing access) and `unreachable` (no answer) for the company check. HTTP 429 or a 5xx at sign-in is always `sign_in_failed`. Every command that talks to Adobe makes the same company check: `no_product_access` exits 11, and `product_check_failed` or no answer exits 12.
 
-Notices and warnings are one line on stderr that starts with `notice:` or `warning:`, and they never change the exit code. The notices say what release 1.27.0 will change. Their codes, in the JSON of `--show-config` and `--config-status`, include `partial_source_skipped`, `dotenv_value_replaced` and `dotenv_and_config_differ`. 1.27.0 will stop on a partial source and read each `.env` value as written. A credential file that the group or others can read gives a warning with the `chmod 600` fix.
+An error that stops the credential lookup is one line on stderr, `Error [code]: message`, e.g., `Error [partial_source]: ...`. Under `--output -` the JSON error envelope follows on the last line. A notice is one line, `Notice [code]: message`. The only notice is `dotenv_and_config_differ`. A warning starts with `warning:`. Notices and warnings never change the exit code. A profile folder whose name breaks the rule is refused with exit 10, and the error gives the rename command. A credential file that the group or others can read gives a warning with the `chmod 600` fix.
 
 ## Generate
 
