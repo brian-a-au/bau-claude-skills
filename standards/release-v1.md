@@ -30,16 +30,16 @@ A change that does not change the installed package needs no release, e.g., a ch
 
 ## Summary
 
-| Repository | PyPI package | Last release | Release workflow | Release doc | Record | Additions |
+| Repository | PyPI package | Latest release | Release workflow | Release doc | Record | Additions |
 |---|---|---|---|---|---|---|
-| cja_auto_sdr | `cja-auto-sdr` | 3.14.1 | `release.yml`, 4 jobs | [`RELEASING.md`](https://github.com/brian-a-au/cja_auto_sdr/blob/main/RELEASING.md) | No | Dry run, version sync check, test count check |
-| aa_auto_sdr | `aa-auto-sdr` | 1.26.1 | `release.yml`, 4 jobs | [`RELEASING.md`](https://github.com/brian-a-au/aa_auto_sdr/blob/main/RELEASING.md) | No | Dry run, version sync check, smoke test on each supported Python |
-| aa-health-duckdb | `aa-health-duckdb` | 0.1.25 | `release.yml`, 4 jobs | [`docs/development.md`](https://github.com/brian-a-au/aa-health-duckdb/blob/main/docs/development.md#release-a-new-version) | No | Dry run, version sync check, a check of the data files in the wheel |
-| cja-audit-log-monitor | `cja-audit-log-monitor` | 0.1.7 | `release.yml`, 5 jobs | [`docs/development.md`](https://github.com/brian-a-au/cja-audit-log-monitor/blob/main/docs/development.md#releases) | No | Change fragments, version sync check, local `scripts/ci.sh` |
-| sdr-visualizer | `sdr-visualizer` | 1.3.4 | `release.yml`, 5 jobs | [`docs/RELEASING.md`](https://github.com/brian-a-au/sdr-visualizer/blob/main/docs/RELEASING.md) | Yes | Release tiers, browser job, gate scripts |
-| sdr-grader | `sdr-grader` | 1.8.2 | `release.yml`, 12 jobs | [`docs/RELEASE_CHECKLIST.md`](https://github.com/brian-a-au/sdr-grader/blob/main/docs/RELEASE_CHECKLIST.md) | Yes | Release tiers, draft release first, its own recovery table |
+| cja_auto_sdr | `cja-auto-sdr` | [Latest](https://github.com/brian-a-au/cja_auto_sdr/releases/latest) | `release.yml`, 4 jobs | [`RELEASING.md`](https://github.com/brian-a-au/cja_auto_sdr/blob/main/RELEASING.md) | No | Dry run, version sync check, test count check |
+| aa_auto_sdr | `aa-auto-sdr` | [Latest](https://github.com/brian-a-au/aa_auto_sdr/releases/latest) | `release.yml`, 4 jobs | [`RELEASING.md`](https://github.com/brian-a-au/aa_auto_sdr/blob/main/RELEASING.md) | No | Dry run, version sync check, smoke test on each supported Python |
+| aa-health-duckdb | `aa-health-duckdb` | [Latest](https://github.com/brian-a-au/aa-health-duckdb/releases/latest) | `release.yml`, 4 jobs | [`docs/development.md`](https://github.com/brian-a-au/aa-health-duckdb/blob/main/docs/development.md#release-a-new-version) | No | Dry run, version sync check, a check of the data files in the wheel |
+| cja-audit-log-monitor | `cja-audit-log-monitor` | [Latest](https://github.com/brian-a-au/cja-audit-log-monitor/releases/latest) | `release.yml`, 5 jobs | [`docs/development.md`](https://github.com/brian-a-au/cja-audit-log-monitor/blob/main/docs/development.md#releases) | No | Change fragments, version sync check, local `scripts/ci.sh` |
+| sdr-visualizer | `sdr-visualizer` | [Latest](https://github.com/brian-a-au/sdr-visualizer/releases/latest) | `release.yml`, 5 jobs | [`docs/RELEASING.md`](https://github.com/brian-a-au/sdr-visualizer/blob/main/docs/RELEASING.md) | Yes | Release tiers, browser job, gate scripts |
+| sdr-grader | `sdr-grader` | [Latest](https://github.com/brian-a-au/sdr-grader/releases/latest) | `release.yml`, 12 jobs | [`docs/RELEASE_CHECKLIST.md`](https://github.com/brian-a-au/sdr-grader/blob/main/docs/RELEASE_CHECKLIST.md) | Yes | Release tiers, draft release first, its own recovery table |
 
-The last release is the version in each repository's version file. It is also the top dated section of its changelog, and the latest GitHub release.
+Each link opens the repository's latest GitHub release. Its version is also the version in the repository's version file and the top dated section of its changelog. The table names no version number, so it stays correct when a repository makes a release.
 
 ## The release model
 
@@ -105,8 +105,6 @@ These steps are the common path in the six repositories. Each repository's relea
 
 1. **Open the release pull request.** It sets the new version in the version files and adds the changelog section. The section of each repository below names its files.
 2. **Merge it and wait for the checks on `main`.** `main` is protected, so the required checks must pass first. Use the merge method that the repository's release doc gives.
-   - A merge commit, with `gh pr merge <number> --merge`, in these repositories: cja_auto_sdr, aa_auto_sdr, aa-health-duckdb.
-   - No method named, in these repositories: cja-audit-log-monitor, sdr-visualizer, sdr-grader. The record of sdr-grader 1.8.2 names a squash merge.
 3. **Optional dry run.** Where the repository has one, choose "Run workflow" on the `release` workflow, or run `gh workflow run release.yml --ref main`. A dry run runs every job before the upload and uploads nothing.
    - It runs `build` in these repositories: cja_auto_sdr, aa_auto_sdr, aa-health-duckdb.
    - In sdr-visualizer it runs `browser-perf` and `build`.
@@ -433,11 +431,8 @@ In a complete rerun, `build` does not run again. `recover` takes the files from 
 
 ## Known limits
 
-- Each repository changed its release workflow on 2026-12-01. The new gates and the new checks after the upload have run in one real release, aa-health-duckdb 0.1.25. The upload with no approval step ran in that release too. In the other five repositories, none of these has run in a real release yet. They run there first on the next tag.
-- In sdr-grader, the draft-first order and the README link check ran in the 1.8.2 release. These parts are new since 1.8.2.
-  - The signed tag gate
-  - `scripts/retry_gh.py`
-  - The release with no approval step
+- Each repository changed its release workflow on 2026-12-01. The first release of a repository after that date is the first real run of its new gates, its new checks after the upload and the upload with no approval step. The run of that release shows how they went.
+- In sdr-grader, the draft-first order and the README link check first ran in a real release in 1.8.2. The signed tag gate, `scripts/retry_gh.py` and the release with no approval step first ran in a real release in 1.9.0.
 - The smoke test of aa-health-duckdb reads the version of the installed package with Python. It does not run `ahd --version`, although 0.1.25 has that command.
 
 ## Versions of this standard
@@ -445,6 +440,12 @@ In a complete rerun, `build` does not run again. `recover` takes the files from 
 The version is in the file name. A change that a repository must act on, e.g., a new gate, gets a new version number, and the old file stays. A change that asks nothing new of a repository, e.g., a fix to a fact, can go into this file. The list below then names it with its date.
 
 ## Changes to version 1
+
+### 2026-12-08
+
+- The summary table links each repository's latest release in place of a version number, so it no longer goes out of date with each release.
+- Step 2 of the common path no longer lists a merge method per repository. The repository's release doc gives it.
+- The known limits say which release first ran the new gates in general terms, and name the sdr-grader release that ran its new parts.
 
 ### 2026-12-01
 

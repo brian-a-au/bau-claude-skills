@@ -47,7 +47,7 @@ The generator runs in the folder where you run `sdr-visualizer`. `cja_auto_sdr` 
 
 With `--collect-workspace-usage`, `--profile` is read by sdr-visualizer itself. That lookup does not read `.env`.
 
-sdr-visualizer 1.3.0 names `cja_auto_sdr` 3.14.0 and `aa_auto_sdr` 1.26.0 as the newest tested generator versions. A snapshot from a newer generator gives a warning, and the warning never fails a valid snapshot.
+Each sdr-visualizer release names the newest `cja_auto_sdr` and `aa_auto_sdr` versions it was tested against. A snapshot from a newer generator gives a warning, and the warning never fails a valid snapshot.
 
 ## Changes and Trend views
 
