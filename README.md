@@ -76,7 +76,7 @@ The [`standards/`](standards/) folder holds the rules that these tools share. Th
 
 The second one is the [release standard](standards/release-v1.md). It says how each tool repo releases a new version to PyPI and GitHub from one signed tag. It also lists the checks that each release workflow makes before and after the upload.
 
-Level 3 of the standard is one strict order for the credential lookup. `cja-audit-log-monitor` applies it since 0.1.6, `cja_auto_sdr` since 3.15.0 and `aa_auto_sdr` since 1.27.0. `ahd` 0.1.23 does not apply it yet. It prints a notice when Level 3 would give a different result, and it plans to apply it in 0.2.0. That release can change which credential the tool uses.
+Level 3 of the standard is one strict order for the credential lookup. `cja-audit-log-monitor` applies it since 0.1.6, `cja_auto_sdr` since 3.15.0 and `aa_auto_sdr` since 1.27.0. `ahd` does not apply it yet. It prints a notice when Level 3 would give a different result, and it plans to apply it in 0.2.0. That release can change which credential the tool uses.
 
 ## Installation
 
