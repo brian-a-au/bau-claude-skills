@@ -1,14 +1,14 @@
 # aa-health-duckdb reference
 
-Option tables for the `ahd` CLI. Verified 2026-11-19 against version 0.1.18. The credential parts and the exit codes were checked against 0.1.23 on 2026-11-29. The command is `ahd`. The PyPI package is `aa-health-duckdb`. It is read-only against Adobe Analytics and needs Python 3.12 or newer. The full docs are in the repo's [`docs/`](https://github.com/brian-a-au/aa-health-duckdb/tree/main/docs) folder.
+Option tables for the `ahd` CLI. Verified 2026-11-19 against version 0.1.18. The credential parts and the exit codes were checked against 0.2.1 on 2026-12-08. The command is `ahd`. The PyPI package is `aa-health-duckdb`. It is read-only against Adobe Analytics and needs Python 3.12 or newer. The full docs are in the repo's [`docs/`](https://github.com/brian-a-au/aa-health-duckdb/tree/main/docs) folder.
 
 ## Shared options
 
 | Option | Purpose |
 |---|---|
 | `--profile NAME` | On every command. Use `~/.aa/orgs/NAME/config.json` and `~/.aa/orgs/NAME/ahd.duckdb`. It can go before or after the command. `AA_PROFILE` sets it too. |
-| `--config PATH` | Use this credential file instead of `./config.json`. Not with a profile, and not when all four `AHD_` variables are set. Only on `config`, `check`, `suites`, `segments`, `run` and `individual`. |
-| `--company ID_OR_NAME` | Choose the login company when the credential sees more than one. Only on `check`, `suites`, `segments`, `run` and `individual`. |
+| `--config PATH` | Use this credential file. It wins over `AA_PROFILE`, the credential variables, `.env` and `./config.json`. Not with `--profile`. With it, `ahd` uses no profile, also not for the database. Only on `config`, `check`, `suites`, `segments`, `run` and `individual`. |
+| `--company ID_OR_NAME` | Choose the login company, by global company ID or by name, when the credential sees more than one. A name that matches more than one company stops the command. Only on `check`, `suites`, `segments`, `run` and `individual`. |
 | `--db PATH` | Use this database file. On every command except `check`, `suites` and `segments`. |
 | `--verbose` | Debug detail to stderr. Put it before the command, e.g., `ahd --verbose run ...`. |
 
