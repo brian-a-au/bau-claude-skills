@@ -14,22 +14,6 @@ The first six repositories publish a package to PyPI. This standard calls them t
 
 The standard is a target. It does not describe any one repository as it is today. The section [Per repository](#per-repository) lists what each repository still needs to change.
 
-## Why this standard exists
-
-On 2026-12-08 the repositories handled Dependabot in two different ways.
-
-- Four repositories ran a review script that lets only patch updates of a few named test tools merge with no person. The owner merged about 90% of the Dependabot pull requests by hand. Over the last 40 such pull requests per repository, the median time to merge was 8 to 21 hours, and the longest was 5 to 13 days.
-- Two repositories merged every minor and patch update with no person, with no review script. This included updates to runtime dependencies and to GitHub Actions.
-
-Pull requests also waited because `main` requires a branch to be up to date before a merge. When one Dependabot pull request merges, every other open one is behind `main`. Dependabot rebases a pull request by itself only when it has a merge conflict. It does not rebase a pull request that is only behind.
-
-This standard sets one policy for all repositories. It aims for these results:
-
-- The owner merges every update that can change what users install, and every update to the release workflow.
-- An update of a trusted development tool merges with no person once all required checks pass.
-- No development package can change what the release workflow builds.
-- The policy adds no long-lived secret to any repository.
-
 ## Words used here
 
 - **The owner.** The person who owns the repositories.
@@ -123,11 +107,18 @@ A repository can ignore a package or turn off an ecosystem. The config then has 
 A trusted tool can merge with no person. So no trusted tool, and no other development package, can be able to change what the release workflow publishes.
 
 - The job that builds the package and writes its hashes installs no development dependency. `uv sync` and `uv run` install the group `dev` unless told not to, so this job passes `--no-dev`, or does not sync the project at all. It does not use `--all-extras` or an extra that holds development tools. Lint and tests run in an earlier job.
-- The build job installs the build backend, e.g., `hatchling`, from a list with a hash for each package. With `uv build`, the job passes `--build-constraints` with that list and `--require-hashes`. A package that uses the `uv_build` backend meets this rule through the pinned `uv`.
+- The build job installs the build backend, e.g., `hatchling`, with a hash for each package. It does this in one of two ways:
+  - From `uv.lock`, in a dependency group `build` that only the build job installs. The job runs `uv sync --locked --only-group build --no-install-project`, then `uv build --no-build-isolation`.
+  - From a list with a hash for each package. The job passes `--build-constraints` with that list and `--require-hashes` to `uv build`.
+  A package that uses the `uv_build` backend meets this rule through the pinned `uv`.
 - The build job runs nothing else after the build, e.g., no test that installs the new wheel. Such a test installs packages from PyPI that `uv.lock` does not control. It runs in a later job, which gets the files from the build job and checks their hashes.
 - The build job does not use the `setup-uv` cache. Another workflow writes that cache with development packages in it.
 - Every tool that the release workflow runs is pinned to an exact version with a hash, in `uv.lock` or in a requirements file. A tool that the workflow downloads by name, e.g., with `uvx twine`, is not allowed.
 - Every workflow pins the version of `uv` that `setup-uv` installs.
+- The build job gives the SHA-256 of its `SHA256SUMS` file as a job output. Each job that publishes or uploads the files lists the build job in its own `needs`, and compares the `SHA256SUMS` that it downloads with that output before it checks the files. It stops when the output is empty or differs.
+- Each job that publishes or uploads the files also stops when the downloaded folder holds a file that `SHA256SUMS` does not list. `sha256sum -c` alone does not catch an extra file.
+- A later job that runs development packages, e.g., one that tests the wheel, has only read permissions. It cannot publish, write a release or change the artifact that the build job uploaded.
+- A tool that the release workflow runs is never a trusted tool.
 
 ## The review script
 
@@ -154,9 +145,11 @@ The check fails in these cases:
 - A file does not match its URL, name or hash on PyPI, or PyPI marks it as yanked. This can mean that someone changed a package, so the owner looks at it before any merge.
 - The script cannot read a lockfile, or cannot reach the GitHub or PyPI API.
 
+The script compares files with PyPI only for an update that meets every other rule above. Such an update changes only trusted tools to plain version numbers, and the script reads only `https://pypi.org/pypi/<name>/<version>/json` for them. So the data in a pull request never decides which address the script reads. Every other update waits for the owner, and the `dependency-review` check runs on it.
+
 The script does not approve the pull request. `main` does not require an approving review, so an approval adds nothing. The setting that lets GitHub Actions approve pull requests stays off. The script does not read the branch protection or the auto-merge setting of the repository. The merge itself cannot skip a required check, so the script does not need to check them.
 
-Today the four repositories that have a review script each keep their own copy, and the copies differ. Version 1 asks for one script, kept in this repository under `standards/`, that each repository copies unchanged. Each repository passes its own values as arguments in its workflow, e.g., the package name and the names of the required checks. The script holds no value for one repository. The copy step works in the same way as `sync_cases.py` for the credentials cases. The copy step also reports each repository whose copy differs from the script in this repository. The other repositories do not check this in CI, so a change here does not break their CI.
+There is one review script, kept in this repository under `standards/`, that each repository copies unchanged. Each repository passes its own values as arguments in its workflow, e.g., the package name and the names of the required checks. The script holds no value for one repository. The copy step works in the same way as `sync_cases.py` for the credentials cases. The copy step also reports each repository whose copy differs from the script in this repository. The other repositories do not check this in CI, so a change here does not break their CI.
 
 ## The auto-merge workflow
 
@@ -169,15 +162,14 @@ Each PyPI repository has `.github/workflows/dependabot-auto-merge.yml`, with the
 - It acts only when every required check passed on the current head commit, and the branch is not behind `main`.
 - It merges with `gh pr merge --squash --match-head-commit <sha>`, so that it merges only the commit that it reviewed. It does not use `--auto`, so the repository does not need the setting that allows auto-merge.
 - It never uses administrator rights to skip a check.
+- It uses only the built-in `GITHUB_TOKEN`.
 - It also has `workflow_dispatch` with a pull request number, so the owner can run the review again for an older pull request.
-
-The two repositories that use a `pull_request` workflow with `gh pr merge --auto` move to this design. That design merges every minor and patch update, including runtime dependencies and GitHub Actions.
 
 ## Keeping pull requests up to date
 
 `main` keeps the rule that a branch must be up to date. Without it, a pull request that passed its checks against an older `main` could merge. A merge by the auto-merge workflow uses the built-in `GITHUB_TOKEN`, and such a merge starts no workflow on `main`. So no check would test the result.
 
-When an update is behind `main`, the owner comments `@dependabot rebase` on it. Dependabot then pushes the update itself, and the push starts the checks. In the pull requests checked on 2026-12-08, Dependabot did this within 1 to 6 minutes. When two updates change the same lines of `uv.lock`, Dependabot rebases the second one by itself after the first one merges.
+When an update is behind `main`, the owner comments `@dependabot rebase` on it. Dependabot then pushes the update itself, usually within a few minutes, and the push starts the checks. Dependabot rebases an update by itself only when it has a merge conflict, not when it is only behind. So when two updates change the same lines of `uv.lock`, Dependabot rebases the second one by itself after the first one merges.
 
 No person and no workflow brings a Dependabot branch up to date in another way, e.g., with the "Update branch" button or with `gh pr update-branch`. Such a push adds a commit that Dependabot did not make. Dependabot then stops maintaining the pull request, and the review script no longer allows it to merge with no person.
 
@@ -217,6 +209,7 @@ Every repository has these settings.
 - Only squash merges are allowed.
 - A merged branch is deleted.
 - GitHub Actions cannot approve pull requests.
+- No repository stores a long-lived secret, e.g., a personal access token or a GitHub App key, for Dependabot.
 - `main` is protected, also for administrators. A change needs a pull request, and the branch must be up to date. No approving review is required.
 - `dependency-review` is a required check, together with the repository's own CI checks. Each PyPI repository also requires `dependabot-policy`.
 
@@ -272,3 +265,6 @@ These exceptions stay in version 1:
 ## Versions of this standard
 
 A change that lets more updates merge with no person gets a new version number. A change that only makes the standard stricter, or that only fixes the text, goes into version 1, and this section lists it with its date.
+
+- 2026-12-08. Allowed the build backend to come from a `build` group in `uv.lock`. Added the rules that publishing jobs check `SHA256SUMS` against an output of the build job and refuse files it does not list, that jobs with development packages have only read permissions, and that a release tool is never a trusted tool. Said when the review script compares files with PyPI.
+- 2026-12-08. Removed the background section, so that the standard states only the policy. The rule that no repository stores a long-lived secret for Dependabot moved to the section on repository settings.
