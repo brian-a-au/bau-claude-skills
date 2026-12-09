@@ -107,7 +107,10 @@ A repository can ignore a package or turn off an ecosystem. The config then has 
 A trusted tool can merge with no person. So no trusted tool, and no other development package, can be able to change what the release workflow publishes.
 
 - The job that builds the package and writes its hashes installs no development dependency. `uv sync` and `uv run` install the group `dev` unless told not to, so this job passes `--no-dev`, or does not sync the project at all. It does not use `--all-extras` or an extra that holds development tools. Lint and tests run in an earlier job.
-- The build job installs the build backend, e.g., `hatchling`, from a list with a hash for each package. With `uv build`, the job passes `--build-constraints` with that list and `--require-hashes`. A package that uses the `uv_build` backend meets this rule through the pinned `uv`.
+- The build job installs the build backend, e.g., `hatchling`, with a hash for each package. It does this in one of two ways:
+  - From `uv.lock`, in a dependency group `build` that only the build job installs. The job runs `uv sync --locked --only-group build --no-install-project`, then `uv build --no-build-isolation`.
+  - From a list with a hash for each package. The job passes `--build-constraints` with that list and `--require-hashes` to `uv build`.
+  A package that uses the `uv_build` backend meets this rule through the pinned `uv`.
 - The build job runs nothing else after the build, e.g., no test that installs the new wheel. Such a test installs packages from PyPI that `uv.lock` does not control. It runs in a later job, which gets the files from the build job and checks their hashes.
 - The build job does not use the `setup-uv` cache. Another workflow writes that cache with development packages in it.
 - Every tool that the release workflow runs is pinned to an exact version with a hash, in `uv.lock` or in a requirements file. A tool that the workflow downloads by name, e.g., with `uvx twine`, is not allowed.
@@ -263,5 +266,5 @@ These exceptions stay in version 1:
 
 A change that lets more updates merge with no person gets a new version number. A change that only makes the standard stricter, or that only fixes the text, goes into version 1, and this section lists it with its date.
 
-- 2026-12-08. Added the rules that publishing jobs check `SHA256SUMS` against an output of the build job and refuse files it does not list, that jobs with development packages have only read permissions, and that a release tool is never a trusted tool. Said when the review script compares files with PyPI.
+- 2026-12-08. Allowed the build backend to come from a `build` group in `uv.lock`. Added the rules that publishing jobs check `SHA256SUMS` against an output of the build job and refuse files it does not list, that jobs with development packages have only read permissions, and that a release tool is never a trusted tool. Said when the review script compares files with PyPI.
 - 2026-12-08. Removed the background section, so that the standard states only the policy. The rule that no repository stores a long-lived secret for Dependabot moved to the section on repository settings.
