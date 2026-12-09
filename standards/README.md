@@ -43,7 +43,7 @@ Each repo's own release doc has the detail.
 
 ## Dependabot standard, version 1
 
-The standard says how the seven repos handle the pull requests that Dependabot opens. It sets one schedule, one set of groups and a 3 day wait after each release. Updates of development dependencies merge with no person when a shared review script allows it and every required check passes. The owner merges every update of a runtime dependency or a GitHub Action, every major update and every security update. Security updates have a time limit by severity. A catch-up workflow with a GitHub App token keeps the updates that may merge with no person up to date with `main`.
+The standard says how the seven repos handle the pull requests that Dependabot opens. It sets one schedule, one set of groups and a wait after each release. An update of a short list of trusted development tools merges with no person when a shared review script allows it and every required check passes. The owner merges every other update, e.g., an update of a runtime dependency or a GitHub Action. Security updates have a time limit by severity. The release workflow builds each package in a job that installs no development package.
 
 The standard is a target. Its last section lists what each repo still needs to change.
 

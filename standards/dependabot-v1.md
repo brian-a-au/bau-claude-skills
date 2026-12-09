@@ -1,6 +1,6 @@
 # Dependabot standard, version 1
 
-This standard says how the Adobe tooling repos handle the pull requests that Dependabot opens. It says which updates Dependabot proposes and when. It says which of them merge with no person, and which wait for the owner. It covers these repositories:
+This standard says how the Adobe tooling repositories handle the pull requests that Dependabot opens. It says which updates Dependabot proposes and when. It says which of them merge with no person, and which wait for the owner. It covers these repositories:
 
 - [cja_auto_sdr](https://github.com/brian-a-au/cja_auto_sdr)
 - [aa_auto_sdr](https://github.com/brian-a-au/aa_auto_sdr)
@@ -10,6 +10,8 @@ This standard says how the Adobe tooling repos handle the pull requests that Dep
 - [sdr-grader](https://github.com/brian-a-au/sdr-grader)
 - [bau-claude-skills](https://github.com/brian-a-au/bau-claude-skills), this repository, with the exceptions listed under [Per repository](#per-repository)
 
+The first six repositories publish a package to PyPI. This standard calls them the PyPI repositories.
+
 The standard is a target. It does not describe any one repository as it is today. The section [Per repository](#per-repository) lists what each repository still needs to change.
 
 ## Why this standard exists
@@ -17,15 +19,16 @@ The standard is a target. It does not describe any one repository as it is today
 On 2026-12-08 the repositories handled Dependabot in two different ways.
 
 - Four repositories ran a review script that lets only patch updates of a few named test tools merge with no person. The owner merged about 90% of the Dependabot pull requests by hand. Over the last 40 such pull requests per repository, the median time to merge was 8 to 21 hours, and the longest was 5 to 13 days.
-- Two repositories merged every minor and patch update with no person, with no review script and no wait after a release. This included updates to runtime dependencies and to GitHub Actions.
+- Two repositories merged every minor and patch update with no person, with no review script. This included updates to runtime dependencies and to GitHub Actions.
 
-Pull requests also waited because `main` requires a branch to be up to date before a merge. When one Dependabot pull request merges, every other open one is behind `main`. GitHub does not bring such a branch up to date by itself.
+Pull requests also waited because `main` requires a branch to be up to date before a merge. When one Dependabot pull request merges, every other open one is behind `main`. Dependabot rebases a pull request by itself only when it has a merge conflict. It does not rebase a pull request that is only behind.
 
 This standard sets one policy for all repositories. It aims for these results:
 
-- The owner merges only the updates that can change what users install, or that can change the release workflow.
-- Every other update merges with no person once all required checks pass.
-- No update waits only because its branch is behind `main`.
+- The owner merges every update that can change what users install, and every update to the release workflow.
+- An update of a trusted development tool merges with no person once all required checks pass.
+- No development package can change what the release workflow builds.
+- The policy adds no long-lived secret to any repository.
 
 ## Words used here
 
@@ -35,28 +38,32 @@ This standard sets one policy for all repositories. It aims for these results:
 - **Security update.** An update that Dependabot opens because of a Dependabot alert for a known vulnerability.
 - **Development dependency.** A package that the repository uses only to test, lint or build, e.g., `pytest`. A package that a user gets when they install the tool from PyPI, directly or through another package, is not a development dependency, even if the repository also uses it to test.
 - **Runtime dependency.** Any package that a user gets when they install the tool from PyPI.
+- **Trusted tool.** A development dependency that the repository names in the list it passes to the review script. Only a trusted tool can merge with no person.
 - **Review script.** The script that the `dependabot-policy` check runs. It decides whether an update may merge with no person.
-- **Auto-merge.** A merge that GitHub makes with no person, after every required check passed.
+- **Auto-merge workflow.** The workflow that merges an update with no person, after the review script allowed it.
 - **Behind.** A branch is behind when `main` has a commit that the branch does not have.
 
 ## Summary
 
 | Kind of update | Group | Wait after a release | Merge |
 |---|---|---|---|
-| Development dependencies, minor or patch | `dev-minor-and-patch` | 3 days | Auto-merge, when the review script allows it |
-| Runtime dependencies, minor or patch | `runtime-minor-and-patch` | 3 days | The owner |
-| Any package, major | One pull request per package | 3 days | The owner |
-| GitHub Actions, minor or patch | `actions-minor-and-patch` | 3 days | The owner |
-| GitHub Actions, major | One pull request per action | 3 days | The owner |
-| Security updates, every kind | `security` | None | The owner, within the times in [Security updates](#security-updates) |
+| Trusted tools, minor or patch | `dev-minor-and-patch` | 4 days | The auto-merge workflow, when the review script allows it |
+| Other packages, minor or patch | `runtime-minor-and-patch` | 4 days | The owner |
+| Any package, major | One pull request per package | 4 days | The owner |
+| GitHub Actions, minor or patch | `actions-minor-and-patch` | 7 days | The owner |
+| GitHub Actions, major | One pull request per action | 7 days | The owner |
+| Security updates of a trusted tool | One pull request per package | None | The auto-merge workflow, when the review script allows it. Otherwise the owner. |
+| Other security updates | One pull request per package | None | The owner, within the times in [Security updates](#security-updates) |
 | A change to the lockfile format | Any | Any | The owner |
-| Docker images and other ecosystems | One group per ecosystem | 3 days | The owner |
+| Docker images and other ecosystems | One group per ecosystem | 7 days | The owner |
 
-Three rules from this table are owner decisions. A later version can change them.
+These rules are owner decisions. A later version can change them.
 
-1. **Owner decision.** Development dependencies merge with no person for both minor and patch updates. Version 1 does not limit this to a list of named tools. Such a package runs in CI and on the owner's computer, where the Adobe credentials are. The 3 day wait and the review script are the guards.
+1. **Owner decision.** Only trusted tools merge with no person, for minor and patch updates. A trusted tool runs in CI and on the owner's computer, where the Adobe credentials and the key that signs release tags are. So the list stays short, and holds only well-known tools, e.g., `ruff` and `pytest`. A minor update has the same risk of a release that someone took over as a patch update. The difference is that a minor update breaks CI more often, and CI catches that.
 2. **Owner decision.** GitHub Actions never merge with no person. Every release workflow publishes to PyPI. An action that someone took over could change what the workflow publishes. A pin to a commit SHA protects only the commit that the owner checked.
 3. **Owner decision.** Runtime dependencies never merge with no person, because users install them.
+4. **Owner decision.** `main` keeps the rule that a branch must be up to date before a merge. The owner brings an update up to date with a `@dependabot rebase` comment. Version 1 has no workflow that does this for the owner. See [Keeping pull requests up to date](#keeping-pull-requests-up-to-date).
+5. **Owner decision.** The times to handle a security update in [Security updates](#security-updates).
 
 ## The Dependabot config
 
@@ -64,7 +71,7 @@ Each repository has one `.github/dependabot.yml`. It follows these rules.
 
 ### Schedule
 
-Each ecosystem has a weekly schedule on its own day, so that the weekly updates of one repository do not wait on each other.
+Each ecosystem has a weekly schedule on its own day.
 
 | Ecosystem | Day |
 |---|---|
@@ -74,60 +81,93 @@ Each ecosystem has a weekly schedule on its own day, so that the weekly updates 
 
 ### Wait after a release
 
-Every version update has `cooldown` with `default-days: 3`. Dependabot then proposes a release only after it has been public for 3 days. A release that someone took over, or that is broken, is often removed from PyPI within that time. The wait does not apply to security updates. Dependabot does not delay them.
+Dependabot proposes a release only after it has been public for some days. GitHub sets a wait of 3 days by default. The config still states each wait, so that a reader does not need to know the default.
+
+- `uv` and `pip` have `cooldown` with `default-days: 4`. The review script also asks that every file of a release has been on PyPI for 3 days. A release often uploads its files over some hours. With a wait of only 3 days in Dependabot, the last file could be too new when the script runs, and the update would need the owner.
+- `github-actions` and every other ecosystem have `cooldown` with `default-days: 7`. These updates always need the owner, so a longer wait costs nothing. A compromised action was often found only after some days.
+
+The config uses only `default-days`. The ecosystems `github-actions` and `docker` do not accept the keys for each kind of semantic version.
+
+A release that someone took over, or that is broken, is often removed from PyPI within the wait. The wait does not apply to security updates.
 
 ### Groups
 
-Each ecosystem has these groups, in this order. Dependabot puts a package into the first group that matches it.
+The `uv` ecosystem has these groups, in this order. Dependabot puts a package into the first group that matches it.
 
-1. `security`, with `applies-to: security-updates` and `patterns: ["*"]`. All security updates of the ecosystem go into one pull request.
-2. `dev-minor-and-patch`, for the minor and patch updates of development dependencies only.
-3. `runtime-minor-and-patch`, for the minor and patch updates of every other package.
+1. `dev-minor-and-patch`, with `update-types: ["minor", "patch"]` and `patterns` that name each trusted tool. Each pattern is an exact package name, with no wildcard.
+2. `runtime-minor-and-patch`, with `update-types: ["minor", "patch"]` and `patterns: ["*"]`.
+
+The group `dev-minor-and-patch` lists the trusted tools by name because Dependabot cannot tell development dependencies apart for `uv`. The option `dependency-type` does not work for `uv` groups.
+
+The group only decides which updates Dependabot puts together. It does not decide what may merge with no person. The review script has its own list of trusted tools, and the two lists hold the same names. If the lists differ, the script still allows only the names on its own list. If a runtime dependency gets into the group by mistake, the script stops the whole group from merging with no person. So a mistake in the group makes more manual work, and it never lets a runtime dependency merge with no person.
+
+The `github-actions` ecosystem has one group, `actions-minor-and-patch`, with `update-types: ["minor", "patch"]` and `patterns: ["*"]`.
 
 A major update is in no group. Dependabot opens one pull request for each.
 
-The group `dev-minor-and-patch` must hold only development dependencies. When Dependabot cannot tell development dependencies apart for an ecosystem, the repository lists them by name in `patterns`. If a runtime dependency gets into this group, the review script stops the whole group from auto-merging. So a mistake in the group makes more manual work, and it never lets a runtime dependency merge with no person.
-
-The GitHub Actions ecosystem has the groups `security` and `actions-minor-and-patch`.
+No ecosystem has a group for security updates. Dependabot then opens one pull request for each package. A security fix that breaks CI does not hold back another security fix.
 
 ### Commit message prefixes
 
 | Ecosystem | Prefix |
 |---|---|
 | `uv` and `pip` | `build` |
-| `github-actions` | `ci` |
 | Every other ecosystem | `ci` |
 
 ### Exceptions
 
 A repository can ignore a package or turn off an ecosystem. The config then has a comment that gives the reason. The section [Per repository](#per-repository) lists each exception.
 
+## The release workflow
+
+A trusted tool can merge with no person. So no trusted tool, and no other development package, can be able to change what the release workflow publishes.
+
+- The job that builds the package and writes its hashes installs no development dependency. `uv sync` and `uv run` install the group `dev` unless told not to, so this job passes `--no-dev`, or does not sync the project at all. It does not use `--all-extras` or an extra that holds development tools. Lint and tests run in an earlier job.
+- The build job installs the build backend, e.g., `hatchling`, from a list with a hash for each package. With `uv build`, the job passes `--build-constraints` with that list and `--require-hashes`. A package that uses the `uv_build` backend meets this rule through the pinned `uv`.
+- The build job runs nothing else after the build, e.g., no test that installs the new wheel. Such a test installs packages from PyPI that `uv.lock` does not control. It runs in a later job, which gets the files from the build job and checks their hashes.
+- The build job does not use the `setup-uv` cache. Another workflow writes that cache with development packages in it.
+- Every tool that the release workflow runs is pinned to an exact version with a hash, in `uv.lock` or in a requirements file. A tool that the workflow downloads by name, e.g., with `uvx twine`, is not allowed.
+- Every workflow pins the version of `uv` that `setup-uv` installs.
+
 ## The review script
 
-Every repository that has `uv.lock` runs the review script as the required check `dependabot-policy`. The script reads the lockfile of `main` and the lockfile of the pull request as data. It never installs a package from the pull request and never runs code from it.
+Every PyPI repository runs the review script as the required check `dependabot-policy`. The script reads the lockfile of `main` and the lockfile of the pull request as data. It never installs a package from the pull request and never runs code from it.
 
-The script allows an auto-merge only when all of these hold:
+The workflow passes the list of trusted tools to the script as arguments. The script uses only the Python standard library, so it does not read `dependabot.yml`. Each name is an exact package name. The script compares names in the normal form that PyPI uses, so that `_` and `-` count as the same.
+
+The script allows a merge with no person only when all of these hold:
 
 - Dependabot opened the pull request from a `dependabot/uv/` branch of the same repository, against `main`.
+- Dependabot made every commit on the branch. The script reads all commits of the pull request from the GitHub API. For each commit, the author is the account `dependabot[bot]`, checked by its account ID, the committer is GitHub, the signature is verified, and the commit has one parent. A commit from any other account, or a merge commit, means that a person must review the update. A `@dependabot rebase` keeps these rules true, because Dependabot makes new commits.
 - The pull request changes only `uv.lock`.
-- Every package that changes is a direct development dependency. The script follows every path from the runtime dependencies and every optional extra, and a package on any such path is not allowed.
+- Every package that changes is a trusted tool and a direct development dependency. The script follows every path from the runtime dependencies and from every optional extra. A package on any such path is not allowed.
 - Every version moves forward within the same major version. A prerelease, a postrelease, a version that moves back, and a version in another form are not allowed.
 - No other package changes, and no new package is added.
 - The lockfile format `revision` does not change.
 - Each file has the expected PyPI URL, file name and SHA-256 hash, and each matches the release data on PyPI. A file that PyPI marks as yanked is not allowed.
+- PyPI shows that every new file has been public for at least 3 days. The script checks this itself, so that a mistake in the Dependabot config cannot remove the wait.
 
-When any rule does not hold, the check still passes, with the result "manual merge required". The check fails only when the script cannot read a lockfile or cannot reach the GitHub or PyPI API.
+When a rule about the kind of update does not hold, the check still passes, with the result "manual merge required". A security update must not be blocked because it is new or because it changes a runtime dependency.
 
-Today the four repositories that have a review script each keep their own copy, and the copies differ. Version 1 asks for one script, kept in this repository under `standards/`, that each repository copies unchanged. The copy step works in the same way as `sync_cases.py` for the credentials cases.
+The check fails in these cases:
+
+- A file does not match its URL, name or hash on PyPI, or PyPI marks it as yanked. This can mean that someone changed a package, so the owner looks at it before any merge.
+- The script cannot read a lockfile, or cannot reach the GitHub or PyPI API.
+
+The script does not approve the pull request. `main` does not require an approving review, so an approval adds nothing. The setting that lets GitHub Actions approve pull requests stays off. The script does not read the branch protection or the auto-merge setting of the repository. The merge itself cannot skip a required check, so the script does not need to check them.
+
+Today the four repositories that have a review script each keep their own copy, and the copies differ. Version 1 asks for one script, kept in this repository under `standards/`, that each repository copies unchanged. Each repository passes its own values as arguments in its workflow, e.g., the package name and the names of the required checks. The script holds no value for one repository. The copy step works in the same way as `sync_cases.py` for the credentials cases. The copy step also reports each repository whose copy differs from the script in this repository. The other repositories do not check this in CI, so a change here does not break their CI.
 
 ## The auto-merge workflow
 
-Each repository has `.github/workflows/dependabot-auto-merge.yml`, with these rules.
+Each PyPI repository has `.github/workflows/dependabot-auto-merge.yml`, with these rules.
 
 - It starts on `workflow_run`, when one of the required workflows completes. It does not start on `pull_request`.
+- It runs only for a branch that starts with `dependabot/uv/`. It filters on this in `on.workflow_run.branches`, and it checks it again in the job.
+- It sets `concurrency` on the job, not on the workflow. A setting on the workflow lets a run for another workflow cancel a run that waits to merge.
 - It runs the review script of `main`, never the script of the pull request.
 - It acts only when every required check passed on the current head commit, and the branch is not behind `main`.
-- It merges with `gh pr merge --squash --match-head-commit <sha>`, so that it merges only the commit that it reviewed.
+- It merges with `gh pr merge --squash --match-head-commit <sha>`, so that it merges only the commit that it reviewed. It does not use `--auto`, so the repository does not need the setting that allows auto-merge.
 - It never uses administrator rights to skip a check.
 - It also has `workflow_dispatch` with a pull request number, so the owner can run the review again for an older pull request.
 
@@ -135,33 +175,35 @@ The two repositories that use a `pull_request` workflow with `gh pr merge --auto
 
 ## Keeping pull requests up to date
 
-`main` keeps the rule that a branch must be up to date. Without it, a pull request that passed its checks against an older `main` could merge. A merge by the built-in `GITHUB_TOKEN` starts no workflow on `main`, so no check would test the result.
+`main` keeps the rule that a branch must be up to date. Without it, a pull request that passed its checks against an older `main` could merge. A merge by the auto-merge workflow uses the built-in `GITHUB_TOKEN`, and such a merge starts no workflow on `main`. So no check would test the result.
 
-Each repository has `.github/workflows/dependabot-catch-up.yml`. It runs every hour and on `workflow_dispatch`. Each run does these steps:
+When an update is behind `main`, the owner comments `@dependabot rebase` on it. Dependabot then pushes the update itself, and the push starts the checks. In the pull requests checked on 2026-12-08, Dependabot did this within 1 to 6 minutes. When two updates change the same lines of `uv.lock`, Dependabot rebases the second one by itself after the first one merges.
 
-1. It lists the open Dependabot pull requests whose branch is behind `main`.
-2. It keeps those whose last `dependabot-policy` result allows an auto-merge.
-3. It updates the branch of the oldest one with `gh pr update-branch`.
+No person and no workflow brings a Dependabot branch up to date in another way, e.g., with the "Update branch" button or with `gh pr update-branch`. Such a push adds a commit that Dependabot did not make. Dependabot then stops maintaining the pull request, and the review script no longer allows it to merge with no person.
 
-The workflow updates one pull request per run. When that pull request merges, the next run updates the next one. So CI runs once for each update, and not again for every update each time one merges.
+Most weeks this needs little work. The group `dev-minor-and-patch` usually merges within minutes of the Monday run, before the owner merges anything. The owner then rebases `runtime-minor-and-patch` once, before merging it.
 
-The workflow must use a token from a GitHub App, not the built-in `GITHUB_TOKEN`. GitHub starts no workflow for a push that the built-in token makes. With that token, the updated branch would get no checks, so it could never merge. The owner makes one GitHub App, gives it the right to write contents and pull requests, and installs it on every repository. Each repository stores the app ID and private key as the secrets `CATCH_UP_APP_ID` and `CATCH_UP_APP_KEY`.
-
-**Owner decision.** Version 1 uses a GitHub App and not a personal access token. A personal token acts as the owner, and it expires.
-
-The catch-up workflow does not update a pull request that needs the owner. For such a pull request, the owner comments `@dependabot rebase`. Dependabot then pushes the update itself, and the push starts the checks. In the pull requests checked on 2026-12-08, Dependabot did this within 1 to 6 minutes.
+Version 1 has no workflow that rebases updates on a schedule. Such a workflow would need a GitHub App key with the right to write to every repository. Once the updates are grouped, it would have at most one update to handle in each repository.
 
 ## Security updates
 
-Dependabot alerts and Dependabot security updates are on in every repository. All security updates of one ecosystem come in the group `security`. Dependabot does not wait 3 days before it opens them.
+Dependabot alerts and Dependabot security updates are on in every repository. Dependabot opens one pull request for each package, and does not wait before it opens it.
 
 **Owner decision.** The owner merges a security update, or closes it with a reason, within these times after Dependabot opens it:
 
-| Highest severity in the update | Time |
-|---|---|
-| Critical or high | 2 days |
-| Moderate | 7 days |
-| Low | 30 days |
+| Highest severity in the update | Runtime dependency | Development dependency |
+|---|---|---|
+| Critical | 2 days | 2 days |
+| High | 2 days | 7 days |
+| Moderate | 7 days | 30 days |
+| Low | 30 days | 30 days |
+
+A development dependency does not reach users, so it gets more time. A security update of a trusted tool can merge with no person under the same rules as a version update.
+
+A merge changes only `uv.lock`. Users who install from PyPI do not use `uv.lock`, so the merge alone does not reach them. For a runtime dependency, the owner also does these steps within the same time:
+
+1. Raises the lowest allowed version in `pyproject.toml` to the fixed version. When the package is not a direct dependency, the owner raises the direct dependency that needs it, or adds a lowest allowed version for the package itself.
+2. Makes a release, as the release standard describes.
 
 When Dependabot cannot make a security update, e.g., because of the exception in sdr-grader, the owner fixes the alert by hand within the same times.
 
@@ -172,38 +214,42 @@ Every repository has these settings.
 - Dependabot alerts are on.
 - Dependabot security updates are on.
 - Secret scanning and push protection are on.
-- Auto-merge is allowed.
 - Only squash merges are allowed.
 - A merged branch is deleted.
-- `main` is protected, also for administrators. A change needs a pull request, and the branch must be up to date.
-- `dependency-review` and `dependabot-policy` are required checks, together with the repository's own CI checks. bau-claude-skills has no `uv.lock`, so it does not need `dependabot-policy`.
+- GitHub Actions cannot approve pull requests.
+- `main` is protected, also for administrators. A change needs a pull request, and the branch must be up to date. No approving review is required.
+- `dependency-review` is a required check, together with the repository's own CI checks. Each PyPI repository also requires `dependabot-policy`.
 
 ## What the owner does
 
 - Merges or closes each update that needs the owner. For a runtime dependency, the owner reads the release notes of each package for a change in behavior.
-- Merges or closes each security update within the times above.
-- Comments `@dependabot rebase` on an update that needs the owner and is behind `main`.
+- Merges or closes each security update within the times above, and makes a release when the times above ask for one.
+- Comments `@dependabot rebase` on an update that is behind `main`.
 - Raises the pinned `uv` version in CI when Dependabot runs a newer `uv`. Otherwise each update changes the lockfile format, and each one needs a manual merge.
+- Adds a package to the trusted tools only when it is a well-known development tool. The change to the list is a normal pull request.
 
 ## Per repository
 
-This table shows what each repository has on 2026-12-08, against what the standard asks for.
+This table shows what each repository has on 2026-12-08, against what the standard asks for. Every repository has the GitHub default wait of 3 days where it states no wait.
 
-| Repository | Review script | Auto-merge workflow | Catch-up workflow | Groups | Wait | Days |
+| Repository | Review script | Auto-merge workflow | Groups | Stated wait | Days | Release build installs dev packages |
 |---|---|---|---|---|---|---|
-| cja_auto_sdr | Own copy, 4 named tools, patch only | `workflow_run` | None | `dev-tools-patch`, `minor-and-patch`, `actions` | 3 days | One day for all |
-| aa_auto_sdr | Own copy, 4 named tools, patch only | `workflow_run` | None | `dev-tool-patches`, `dependencies`, `actions` | None | One day for all |
-| aa-health-duckdb | None | `pull_request`, merges all minor and patch | None | `python-minor-and-patch`, `actions-minor-and-patch` | None | One day for all |
-| cja-audit-log-monitor | None | `pull_request`, merges all minor and patch | None | `python-minor-and-patch`, `actions-minor-and-patch` | None | One day for all |
-| sdr-visualizer | Own copy, named tools, patch only | `workflow_run` | None | `actions` only, `uv` not grouped | 3 days for `uv` | One day for all |
-| sdr-grader | Own copy, 3 named tools, patch only | `workflow_run` | None | `actions` only, `uv` not grouped | None | One day for all |
-| bau-claude-skills | None | None | None | `python-minor-and-patch`, `actions-minor-and-patch` | None | One day for all |
+| cja_auto_sdr | Own copy, 4 named tools, patch only | `workflow_run` | `dev-tools-patch`, `minor-and-patch`, `actions` | 3 days | One day for all | Yes, `--dev`, and runs `uvx twine` |
+| aa_auto_sdr | Own copy, 4 named tools, patch only | `workflow_run` | `dev-tool-patches`, `dependencies`, `actions` | None | One day for all | Yes, `--all-extras` |
+| aa-health-duckdb | None | `pull_request`, merges all minor and patch | `python-minor-and-patch`, `actions-minor-and-patch` | None | One day for all | Yes, `--dev` |
+| cja-audit-log-monitor | None | `pull_request`, merges all minor and patch | `python-minor-and-patch`, `actions-minor-and-patch` | None | One day for all | Yes, runs the `dev` extra after the build |
+| sdr-visualizer | Own copy, named tools, patch only | `workflow_run` | `actions` only, `uv` not grouped | 3 days for `uv` | One day for all | Yes, `--dev` |
+| sdr-grader | Own copy, 3 named tools, patch only | `workflow_run` | `actions` only, `uv` not grouped | None | One day for all | Yes, `--all-extras` |
+| bau-claude-skills | None | None | `python-minor-and-patch`, `actions-minor-and-patch` | None | One day for all | No release |
 
 Each repository needs these changes to meet the standard:
 
-- **Every repository.** Add the `security` group and the 3 day wait. Move to the days in the schedule. Add the catch-up workflow.
-- **The four repositories with a review script.** Replace the own copy with the shared script. Rename the groups to `dev-minor-and-patch`, `runtime-minor-and-patch` and `actions-minor-and-patch`.
-- **aa-health-duckdb and cja-audit-log-monitor.** Add the review script and the required check `dependabot-policy`. Replace the `pull_request` auto-merge workflow with the `workflow_run` design. Until then, both repositories merge GitHub Actions updates and runtime updates with no person.
+- **Every repository.** State the waits. Move to the days in the schedule. Limit the actions group to minor and patch updates where it is not limited yet.
+- **Every PyPI repository.** Build the release in a job that installs no development dependency, pins the build backend with hashes and uses no cache. Move the wheel tests to a later job. Replace the own review script, or add one, with the shared script. Rename the groups to `dev-minor-and-patch`, `runtime-minor-and-patch` and `actions-minor-and-patch`. Turn off the setting that lets GitHub Actions approve pull requests in the four repositories that have it on.
+- **cja_auto_sdr.** Pin `twine` in `uv.lock`, or run it from the locked environment, in a job after the build. Pin the `uv` version in `setup-uv`.
+- **cja_auto_sdr and cja-audit-log-monitor.** Change the comment `# release/v1` after the pin of `pypa/gh-action-pypi-publish` to the version number of that commit, so that Dependabot can tell minor and major updates apart.
+- **aa-health-duckdb and cja-audit-log-monitor.** Add the review script and the required check `dependabot-policy`. Replace the `pull_request` auto-merge workflow with the `workflow_run` design. Until then, both repositories merge GitHub Actions updates and runtime updates with no person, so this change comes first.
+- **cja-audit-log-monitor.** Move the development tools from the optional extra `dev` to `[dependency-groups]`. The review script treats every optional extra as runtime, so until this move no update can merge with no person.
 - **aa-health-duckdb.** Add `dependency-review` to the required checks. The workflow exists since 2026-12-08, but the check is not required.
 - **sdr-visualizer and sdr-grader.** Group the `uv` updates.
 
@@ -211,13 +257,17 @@ These exceptions stay in version 1:
 
 - **sdr-visualizer** ignores `aanalytics2` and `cjapy`. They are exact pins of the Workspace SDKs. A new version needs new tests first, so the owner updates them by hand.
 - **sdr-grader** ignores every package in `requirements/` for `pip`, also for security updates. Dependabot's pip updater drops the environment markers of that file. The owner fixes those alerts by hand. sdr-grader also updates the Docker image of `actionlint`, as the ecosystem `docker`.
-- **bau-claude-skills** has no auto-merge, no review script and no catch-up workflow. All of its packages are for CI only, and it gets about one update a week. The owner merges each one.
+- **bau-claude-skills** has no auto-merge workflow and no review script. All of its packages are for CI only, and it gets about one update a week. It also holds the shared review script, so the owner reviews every change to it. The owner merges each update.
 
 ## Known limits
 
+- Dependabot raises no alert for a GitHub Action that a workflow pins to a commit SHA. Every repository pins its actions in this way. So the owner learns about a vulnerable action only from the weekly version update, or from another source. A later version can add a scanner for workflows.
+- Security updates for Docker images are limited. The owner treats the weekly `docker` update in sdr-grader as the way to get fixes.
+- The review script allows a merge with no person only when no other package changes. A minor update of a trusted tool sometimes also changes a package that the tool needs. Such an update needs the owner.
+- A person with write access to a repository could push a commit to a Dependabot branch with Dependabot as the author. The review script rejects such a commit only when GitHub did not sign it. The owner is the only person with write access.
+- The review script cannot see what a new version of a package does. The wait, the PyPI hash checks and the full CI are the guards.
 - A merge by the built-in `GITHUB_TOKEN` starts no workflow on `main`, e.g., a workflow that refreshes a badge. The checks ran on the pull request before the merge, on a branch that was up to date, so the code on `main` is the code that the checks tested.
-- The review script cannot see what a new version of a package does. The 3 day wait, the PyPI hash checks and the full CI are the guards.
-- GitHub's merge queue would remove the need for the catch-up workflow. It is not available for repositories that a personal account owns.
+- GitHub's merge queue would remove the need to rebase by hand. It is not available for repositories that a personal account owns.
 
 ## Versions of this standard
 
