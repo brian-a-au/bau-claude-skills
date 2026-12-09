@@ -12,7 +12,7 @@ This standard says how the Adobe tooling repositories handle the pull requests t
 
 The first six repositories publish a package to PyPI. This standard calls them the PyPI repositories.
 
-The section [Per repository](#per-repository) says since when the files of each repository meet the standard. It also lists the settings that are still to change and the exceptions.
+The section [Per repository](#per-repository) says since when each repository meets the standard. It also lists the exceptions.
 
 ## Words used here
 
@@ -223,7 +223,7 @@ Every repository has these settings.
 
 ## Per repository
 
-The files of each repository meet version 1 since the date in this table. The pull requests in the table made the change. Before that date, each repository had its own Dependabot setup, and the release build of each PyPI repository installed development packages.
+Each repository meets version 1 since the date in this table. The pull requests in the table made the change. Before that date, each repository had its own Dependabot setup, and the release build of each PyPI repository installed development packages.
 
 | Repository | Meets version 1 since | Pull requests |
 |---|---|---|
@@ -235,19 +235,11 @@ The files of each repository meet version 1 since the date in this table. The pu
 | sdr-grader | 2026-12-09 | [#222](https://github.com/brian-a-au/sdr-grader/pull/222), [#223](https://github.com/brian-a-au/sdr-grader/pull/223), [#226](https://github.com/brian-a-au/sdr-grader/pull/226) |
 | bau-claude-skills | 2026-12-09 | [#29](https://github.com/brian-a-au/bau-claude-skills/pull/29), [#34](https://github.com/brian-a-au/bau-claude-skills/pull/34), [#35](https://github.com/brian-a-au/bau-claude-skills/pull/35) |
 
-These repository settings are still to change:
-
-- **cja_auto_sdr, aa_auto_sdr, sdr-visualizer and sdr-grader.** Turn off "Allow GitHub Actions to create and approve pull requests". The workflows never approve a pull request, so they work with the setting off.
-- **aa-health-duckdb.** Add `dependabot-policy` and `dependency-review` to the required checks of `main`.
-- **cja-audit-log-monitor.** Add `dependabot-policy` to the required checks of `main`.
-- **bau-claude-skills.** Add `dependency-review` to the required checks of `main`. The workflow exists since 2026-12-09.
-
-When the owner changes a setting, the owner removes its line here.
-
 These exceptions stay in version 1:
 
 - **sdr-visualizer** ignores `aanalytics2` and `cjapy`. They are exact pins of the Workspace SDKs. A new version needs new tests first, so the owner updates them by hand.
 - **sdr-grader** ignores every package in `requirements/` for `pip`, also for security updates. Dependabot's pip updater drops the environment markers of that file. The owner fixes those alerts by hand. sdr-grader also updates the Docker image of `actionlint`, as the ecosystem `docker`.
+- **cja-audit-log-monitor** ignores `httpx` 0.29 and later, also for security updates. Its development tool `pytest-httpx` accepts only `httpx` 0.28, so the update cannot resolve. A test in the repository fails once the locked `pytest-httpx` accepts 0.29. The owner then removes the ignore and this line.
 - **bau-claude-skills** has no auto-merge workflow and no review script. All of its packages are for CI only, and it gets about one update a week. It also holds the shared review script, so the owner reviews every change to it. The owner merges each update.
 
 ## Known limits
@@ -264,6 +256,8 @@ These exceptions stay in version 1:
 
 A change that lets more updates merge with no person gets a new version number. A change that only makes the standard stricter, or that only fixes the text, goes into version 1, and this section lists it with its date.
 
-- 2026-12-09. Replaced the list of changes in [Per repository](#per-repository) with the date since when the files of each repository meet version 1, and the settings that are still to change. This changes only the text.
+- 2026-12-09. Added the `httpx` ignore of cja-audit-log-monitor to the exceptions. This makes no update merge with no person.
+- 2026-12-09. Removed the list of settings that were still to change. Each repository now has every setting.
+- 2026-12-09. Replaced the list of changes in [Per repository](#per-repository) with the date since when each repository meets version 1. This changes only the text.
 - 2026-12-08. Allowed the build backend to come from a `build` group in `uv.lock`. Added the rules that publishing jobs check `SHA256SUMS` against an output of the build job and refuse files it does not list, that jobs with development packages have only read permissions, and that a release tool is never a trusted tool. Said when the review script compares files with PyPI.
 - 2026-12-08. Removed the background section, so that the standard states only the policy. The rule that no repository stores a long-lived secret for Dependabot moved to the section on repository settings.

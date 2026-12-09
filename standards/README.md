@@ -45,7 +45,7 @@ Each repo's own release doc has the detail.
 
 The standard says how the seven repos handle the pull requests that Dependabot opens. It sets one schedule, one set of groups and a wait after each release. An update of a short list of trusted development tools merges with no person when a shared review script allows it and every required check passes. The owner merges every other update, e.g., an update of a runtime dependency or a GitHub Action. Security updates have a time limit by severity. The release workflow builds each package in a job that installs no development package.
 
-Since 2026-12-09, the files of every repo meet the standard. Its section "Per repository" lists the settings that are still to change and the exceptions.
+Every repo meets the standard since 2026-12-09. Its section "Per repository" lists the exceptions.
 
 ## Files
 
