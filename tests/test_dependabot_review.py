@@ -98,8 +98,9 @@ def make_pr() -> dict:
     }
 
 
-def dependabot_commit() -> dict:
+def dependabot_commit(sha: str = "head") -> dict:
     return {
+        "sha": sha,
         "author": {"id": 49699333, "login": "dependabot[bot]"},
         "committer": {"login": "web-flow"},
         "commit": {"verification": {"verified": True}},
@@ -208,7 +209,7 @@ class LockReviewTest(unittest.TestCase):
         self.assertFalse(review.review_locks(self.before, self.after, POLICY)[0])
 
     def test_reject_other_lockfile_changes(self) -> None:
-        for change in ["settings", "revision", "addition", "removal", "dependencies", "registry"]:
+        for change in ["settings", "revision", "addition", "removal", "dependencies"]:
             with self.subTest(change=change):
                 before, after = make_locks()
                 if change == "settings":
@@ -221,9 +222,12 @@ class LockReviewTest(unittest.TestCase):
                     after["package"].pop()
                 elif change == "dependencies":
                     after["package"][1]["dependencies"] = [{"name": "surprise"}]
-                else:
-                    after["package"][1]["source"] = {"registry": "https://example.com/simple"}
                 self.assertFalse(review.review_locks(before, after, POLICY)[0])
+
+    def test_trusted_tool_from_another_registry_raises(self) -> None:
+        self.after["package"][1]["source"] = {"registry": "https://example.com/simple"}
+        with self.assertRaises(ValueError):
+            review.review_locks(self.before, self.after, POLICY)
 
     def test_reject_artifact_substitution(self) -> None:
         for url in [
@@ -237,19 +241,32 @@ class LockReviewTest(unittest.TestCase):
             with self.subTest(url=url):
                 before, after = make_locks()
                 after["package"][1]["sdist"]["url"] = url
-                self.assertFalse(review.review_locks(before, after, POLICY)[0])
+                with self.assertRaises(ValueError):
+                    review.review_locks(before, after, POLICY)
 
-    def test_reject_bad_hash_and_size(self) -> None:
+    def test_bad_hash_and_size_of_trusted_tool_raise(self) -> None:
         for field, value in [("hash", "sha256:xyz"), ("size", 0), ("size", "100")]:
             with self.subTest(field=field, value=value):
                 before, after = make_locks()
                 after["package"][1]["sdist"][field] = value
-                self.assertFalse(review.review_locks(before, after, POLICY)[0])
+                with self.assertRaises(ValueError):
+                    review.review_locks(before, after, POLICY)
+
+    def test_untrusted_package_with_bad_artifact_stays_manual(self) -> None:
+        replace_package(self.after, "cjapy", "0.5.6")
+        self.after["package"][2]["sdist"]["hash"] = "bad"
+        self.assertFalse(review.review_locks(self.before, self.after, POLICY)[0])
 
     def test_reject_duplicate_resolution(self) -> None:
         self.after["package"].append(deepcopy(self.after["package"][1]))
         with self.assertRaisesRegex(ValueError, "Duplicate package resolution"):
             review.review_locks(self.before, self.after, POLICY)
+
+    def test_wrong_package_fails_even_for_untrusted_change(self) -> None:
+        replace_package(self.after, "cjapy", "0.5.6")
+        policy = review.Policy("other-project", frozenset(TRUSTED), frozenset(CHECKS))
+        with self.assertRaises(ValueError):
+            review.review_locks(self.before, self.after, policy)
 
     def test_missing_root_package_is_an_error(self) -> None:
         policy = review.Policy("other-project", frozenset(TRUSTED), frozenset(CHECKS))
@@ -331,7 +348,8 @@ class IdentityTest(unittest.TestCase):
             "commit": {"verification": {"verified": True}},
             "parents": [{"sha": "a"}, {"sha": "b"}],
         }
-        commits = [dependabot_commit(), owner]
+        owner["sha"] = "head"
+        commits = [dependabot_commit("first"), owner]
         self.assertFalse(review.commits_by_dependabot(commits, 2))
         pr = make_pr()
         pr["commits"] = 2
@@ -379,6 +397,16 @@ class IdentityTest(unittest.TestCase):
         command = run.call_args.args[0]
         self.assertIn("--paginate", command)
         self.assertIn(f"repos/{REPO}/pulls/122/commits?per_page=100", command)
+
+    def test_commit_list_must_end_at_the_reviewed_head(self) -> None:
+        pr = make_pr()
+        with (
+            mock.patch.object(review, "read_commits", return_value=[dependabot_commit("other")]),
+            mock.patch.object(review, "gh_json", side_effect=AssertionError("no files read")),
+        ):
+            eligible, reason = review.evaluate_pr(REPO, pr, POLICY)
+        self.assertFalse(eligible)
+        self.assertIn("commit", reason.lower())
 
     def test_multiple_files_skip_without_fetching_code(self) -> None:
         pr = make_pr()
@@ -518,6 +546,16 @@ class MergeTest(unittest.TestCase):
         self.assertIn("--squash", command)
         self.assertNotIn("--auto", command)
         self.assertNotIn("--admin", command)
+
+    def test_merge_compares_with_current_main(self) -> None:
+        pr = make_pr()
+        api = mock.Mock(side_effect=[pr, {"behind_by": 0, "status": "ahead"}])
+        with (
+            mock.patch.object(review, "gh_json", api),
+            mock.patch.object(review.subprocess, "run", mock.Mock()),
+        ):
+            review.merge(REPO, pr)
+        self.assertEqual(api.call_args_list[1].args[0], f"repos/{REPO}/compare/main...head")
 
     def test_merge_does_not_approve(self) -> None:
         pr = make_pr()
@@ -717,6 +755,10 @@ class MainTest(unittest.TestCase):
             with self.assertRaises(SystemExit) as caught:
                 review.main(ARGS)
         self.assertEqual(caught.exception.code, 2)
+
+    def test_environment_repo_is_compared_without_case(self) -> None:
+        with mock.patch.dict(os.environ, {"GITHUB_REPOSITORY": REPO.upper()}):
+            self.assertEqual(review.parse_args(ARGS).repo, REPO)
 
     def test_repo_matching_environment_is_accepted(self) -> None:
         with mock.patch.dict(os.environ, {"GITHUB_REPOSITORY": REPO}):

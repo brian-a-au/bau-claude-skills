@@ -179,11 +179,11 @@ def review_locks(before: dict[str, Any], after: dict[str, Any], policy: Policy) 
     old, new = _packages(before), _packages(after)
     if old.keys() != new.keys():
         return False, "Packages were added or removed"
+    root = _root(old, policy)  # a wrong --package must fail, not give "manual"
     trusted = {normalize(name) for name in policy.trusted}
     changed = sorted(name for name in old if old[name] != new[name])
     if not changed or not set(changed) <= trusted:
         return False, "Changes are outside the list of trusted tools"
-    root = _root(old, policy)
     dev = {normalize(item["name"]) for item in root.get("dev-dependencies", {}).get("dev", [])}
     runtime = _runtime_packages(root, old)
     updates = []
@@ -204,20 +204,22 @@ def review_locks(before: dict[str, Any], after: dict[str, Any], policy: Policy) 
         ]
         if old_version[0] != new_version[0] or new_version <= old_version:
             return False, f"{name} is not a forward minor or patch update"
+        # A trusted tool that does not look like PyPI data is an integrity
+        # error, not a manual merge.
+        if updated.get("source") != {"registry": "https://pypi.org/simple"}:
+            raise ValueError(f"{name} is not from PyPI")
         allowed_fields = {"version", "sdist", "wheels"}
         if {key: value for key, value in previous.items() if key not in allowed_fields} != {
             key: value for key, value in updated.items() if key not in allowed_fields
         }:
             return False, f"{name} dependency metadata changed"
-        if updated["source"] != {"registry": "https://pypi.org/simple"}:
-            return False, f"{name} is not from PyPI"
         if "sdist" not in updated or not updated.get("wheels"):
             return False, f"{name} is missing distribution artifacts"
         if not _valid_artifact(updated["sdist"], name, updated["version"], wheel=False) or not all(
             _valid_artifact(artifact, name, updated["version"], wheel=True)
             for artifact in updated["wheels"]
         ):
-            return False, f"{name} has unexpected artifact URLs or hashes"
+            raise ValueError(f"{name} has unexpected artifact URLs or hashes")
         updates.append(f"{name} {previous['version']} -> {updated['version']}")
     return True, "; ".join(updates)
 
@@ -274,7 +276,10 @@ def verify_pypi_artifacts(
 def evaluate_pr(repo: str, pr: dict[str, Any], policy: Policy) -> tuple[bool, str]:
     if not pr_identity(pr, repo):
         return False, "PR identity or branch is outside the automated policy"
-    if not commits_by_dependabot(read_commits(repo, pr["number"]), pr["commits"]):
+    commits = read_commits(repo, pr["number"])
+    if not commits_by_dependabot(commits, pr["commits"]) or (
+        commits[-1]["sha"] != pr["head"]["sha"]
+    ):
         return False, "Not every commit on the branch is a verified Dependabot commit"
     # A single-file response cannot be truncated by GitHub's file-list limit.
     if pr["changed_files"] != 1:
@@ -314,7 +319,8 @@ def merge(repo: str, pr: dict[str, Any]) -> None:
         raise ValueError("PR changed during review; wait for a fresh policy run")
     if not pr_identity(current, repo):
         raise ValueError("PR identity changed during review")
-    comparison = gh_json(f"repos/{repo}/compare/{pr['base']['sha']}...{pr['head']['sha']}")
+    # Compare with the current main, not the base commit the PR recorded.
+    comparison = gh_json(f"repos/{repo}/compare/main...{pr['head']['sha']}")
     if comparison["behind_by"] != 0 or comparison["status"] != "ahead":
         print("PR does not contain current main; wait for a branch update and fresh CI")
         return
@@ -368,7 +374,7 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     if not re.fullmatch(r"[\w.-]+/[\w.-]+", args.repo):
         parser.error("--repo must look like OWNER/NAME")
     environment_repo = os.environ.get("GITHUB_REPOSITORY")
-    if environment_repo and environment_repo != args.repo:
+    if environment_repo and environment_repo.lower() != args.repo.lower():
         parser.error(f"--repo {args.repo} differs from GITHUB_REPOSITORY {environment_repo}")
     return args
 
