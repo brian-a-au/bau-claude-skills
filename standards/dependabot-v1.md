@@ -12,7 +12,7 @@ This standard says how the Adobe tooling repositories handle the pull requests t
 
 The first six repositories publish a package to PyPI. This standard calls them the PyPI repositories.
 
-The standard is a target. It does not describe any one repository as it is today. The section [Per repository](#per-repository) lists what each repository still needs to change.
+The section [Per repository](#per-repository) says since when the files of each repository meet the standard. It also lists the settings that are still to change and the exceptions.
 
 ## Words used here
 
@@ -223,28 +223,25 @@ Every repository has these settings.
 
 ## Per repository
 
-This table shows what each repository has on 2026-12-08, against what the standard asks for. Every repository has the GitHub default wait of 3 days where it states no wait.
+The files of each repository meet version 1 since the date in this table. The pull requests in the table made the change. Before that date, each repository had its own Dependabot setup, and the release build of each PyPI repository installed development packages.
 
-| Repository | Review script | Auto-merge workflow | Groups | Stated wait | Days | Release build installs dev packages |
-|---|---|---|---|---|---|---|
-| cja_auto_sdr | Own copy, 4 named tools, patch only | `workflow_run` | `dev-tools-patch`, `minor-and-patch`, `actions` | 3 days | One day for all | Yes, `--dev`, and runs `uvx twine` |
-| aa_auto_sdr | Own copy, 4 named tools, patch only | `workflow_run` | `dev-tool-patches`, `dependencies`, `actions` | None | One day for all | Yes, `--all-extras` |
-| aa-health-duckdb | None | `pull_request`, merges all minor and patch | `python-minor-and-patch`, `actions-minor-and-patch` | None | One day for all | Yes, `--dev` |
-| cja-audit-log-monitor | None | `pull_request`, merges all minor and patch | `python-minor-and-patch`, `actions-minor-and-patch` | None | One day for all | Yes, runs the `dev` extra after the build |
-| sdr-visualizer | Own copy, named tools, patch only | `workflow_run` | `actions` only, `uv` not grouped | 3 days for `uv` | One day for all | Yes, `--dev` |
-| sdr-grader | Own copy, 3 named tools, patch only | `workflow_run` | `actions` only, `uv` not grouped | None | One day for all | Yes, `--all-extras` |
-| bau-claude-skills | None | None | `python-minor-and-patch`, `actions-minor-and-patch` | None | One day for all | No release |
+| Repository | Meets version 1 since | Pull requests |
+|---|---|---|
+| cja_auto_sdr | 2026-12-09 | [#294](https://github.com/brian-a-au/cja_auto_sdr/pull/294), [#295](https://github.com/brian-a-au/cja_auto_sdr/pull/295) |
+| aa_auto_sdr | 2026-12-09 | [#256](https://github.com/brian-a-au/aa_auto_sdr/pull/256), [#257](https://github.com/brian-a-au/aa_auto_sdr/pull/257), [#259](https://github.com/brian-a-au/aa_auto_sdr/pull/259) |
+| aa-health-duckdb | 2026-12-09 | [#76](https://github.com/brian-a-au/aa-health-duckdb/pull/76), [#77](https://github.com/brian-a-au/aa-health-duckdb/pull/77), [#78](https://github.com/brian-a-au/aa-health-duckdb/pull/78) |
+| cja-audit-log-monitor | 2026-12-09 | [#59](https://github.com/brian-a-au/cja-audit-log-monitor/pull/59), [#60](https://github.com/brian-a-au/cja-audit-log-monitor/pull/60), [#61](https://github.com/brian-a-au/cja-audit-log-monitor/pull/61) |
+| sdr-visualizer | 2026-12-09 | [#179](https://github.com/brian-a-au/sdr-visualizer/pull/179), [#180](https://github.com/brian-a-au/sdr-visualizer/pull/180) |
+| sdr-grader | 2026-12-09 | [#222](https://github.com/brian-a-au/sdr-grader/pull/222), [#223](https://github.com/brian-a-au/sdr-grader/pull/223), [#226](https://github.com/brian-a-au/sdr-grader/pull/226) |
+| bau-claude-skills | 2026-12-09 | [#29](https://github.com/brian-a-au/bau-claude-skills/pull/29), [#34](https://github.com/brian-a-au/bau-claude-skills/pull/34) |
 
-Each repository needs these changes to meet the standard:
+These repository settings are still to change:
 
-- **Every repository.** State the waits. Move to the days in the schedule. Limit the actions group to minor and patch updates where it is not limited yet.
-- **Every PyPI repository.** Build the release in a job that installs no development dependency, pins the build backend with hashes and uses no cache. Move the wheel tests to a later job. Replace the own review script, or add one, with the shared script. Rename the groups to `dev-minor-and-patch`, `runtime-minor-and-patch` and `actions-minor-and-patch`. Turn off the setting that lets GitHub Actions approve pull requests in the four repositories that have it on.
-- **cja_auto_sdr.** Pin `twine` in `uv.lock`, or run it from the locked environment, in a job after the build. Pin the `uv` version in `setup-uv`.
-- **cja_auto_sdr and cja-audit-log-monitor.** Change the comment `# release/v1` after the pin of `pypa/gh-action-pypi-publish` to the version number of that commit, so that Dependabot can tell minor and major updates apart.
-- **aa-health-duckdb and cja-audit-log-monitor.** Add the review script and the required check `dependabot-policy`. Replace the `pull_request` auto-merge workflow with the `workflow_run` design. Until then, both repositories merge GitHub Actions updates and runtime updates with no person, so this change comes first.
-- **cja-audit-log-monitor.** Move the development tools from the optional extra `dev` to `[dependency-groups]`. The review script treats every optional extra as runtime, so until this move no update can merge with no person.
-- **aa-health-duckdb.** Add `dependency-review` to the required checks. The workflow exists since 2026-12-08, but the check is not required.
-- **sdr-visualizer and sdr-grader.** Group the `uv` updates.
+- **cja_auto_sdr, aa_auto_sdr, sdr-visualizer and sdr-grader.** Turn off "Allow GitHub Actions to create and approve pull requests". The workflows never approve a pull request, so they work with the setting off.
+- **aa-health-duckdb.** Add `dependabot-policy` and `dependency-review` to the required checks of `main`.
+- **cja-audit-log-monitor.** Add `dependabot-policy` to the required checks of `main`.
+
+When the owner changes a setting, the owner removes its line here.
 
 These exceptions stay in version 1:
 
@@ -266,5 +263,6 @@ These exceptions stay in version 1:
 
 A change that lets more updates merge with no person gets a new version number. A change that only makes the standard stricter, or that only fixes the text, goes into version 1, and this section lists it with its date.
 
+- 2026-12-09. Replaced the list of changes in [Per repository](#per-repository) with the date since when the files of each repository meet version 1, and the settings that are still to change. This changes only the text.
 - 2026-12-08. Allowed the build backend to come from a `build` group in `uv.lock`. Added the rules that publishing jobs check `SHA256SUMS` against an output of the build job and refuse files it does not list, that jobs with development packages have only read permissions, and that a release tool is never a trusted tool. Said when the review script compares files with PyPI.
 - 2026-12-08. Removed the background section, so that the standard states only the policy. The rule that no repository stores a long-lived secret for Dependabot moved to the section on repository settings.
