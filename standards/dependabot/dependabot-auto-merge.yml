@@ -35,7 +35,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     # The standard sets these four permissions. A repo whose required check is a commit
-    # status, not a check run, also needs "statuses: read".
+    # status, not a check run, also needs read access to statuses.
     permissions:
       contents: write
       pull-requests: write
