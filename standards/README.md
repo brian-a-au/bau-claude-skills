@@ -59,5 +59,10 @@ The standard is a target. Its last section lists what each repo still needs to c
 | [`cases/adobe-credentials-v1/`](cases/adobe-credentials-v1/) | The shared test cases |
 | [`cases/README.md`](cases/README.md) | The format of a case and how a tool runs the cases |
 | [`sync_cases.py`](sync_cases.py) | Copies the cases, the shapes and the codes into a tool repo, and removes the copied files that the standard no longer has |
+| [`dependabot/dependabot_review.py`](dependabot/dependabot_review.py) | The shared review script that decides whether a Dependabot pull request may merge with no person |
+| [`sync_dependabot.py`](sync_dependabot.py) | Copies the review script into a repo's `scripts` folder and records its commit and SHA-256 |
+| [`dependabot/dependabot-policy.yml`](dependabot/dependabot-policy.yml) | The template of the `dependabot-policy` workflow |
+| [`dependabot/dependabot-auto-merge.yml`](dependabot/dependabot-auto-merge.yml) | The template of the `dependabot-auto-merge` workflow |
+| [`dependabot/dependabot.yml`](dependabot/dependabot.yml) | The template of `.github/dependabot.yml` |
 
 The version is in the file names. The rest of this paragraph is about the credentials standard, and [`release-v1.md`](release-v1.md#versions-of-this-standard) says how the release standard changes. From the first release of a tool against version 1 on, a change that would make a passing tool fail gets a new version number, and the old files stay. A change that cannot make a passing tool fail can go into the files of the current version, and the standard lists it with its date.
