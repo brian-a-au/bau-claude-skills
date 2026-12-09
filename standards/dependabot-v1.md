@@ -138,6 +138,8 @@ The check fails in these cases:
 - A file does not match its URL, name or hash on PyPI, or PyPI marks it as yanked. This can mean that someone changed a package, so the owner looks at it before any merge.
 - The script cannot read a lockfile, or cannot reach the GitHub or PyPI API.
 
+The script compares files with PyPI only for an update that it could merge with no person. For any other update, the owner reviews the files. So the data in a pull request never decides which address the script reads.
+
 The script does not approve the pull request. `main` does not require an approving review, so an approval adds nothing. The setting that lets GitHub Actions approve pull requests stays off. The script does not read the branch protection or the auto-merge setting of the repository. The merge itself cannot skip a required check, so the script does not need to check them.
 
 There is one review script, kept in this repository under `standards/`, that each repository copies unchanged. Each repository passes its own values as arguments in its workflow, e.g., the package name and the names of the required checks. The script holds no value for one repository. The copy step works in the same way as `sync_cases.py` for the credentials cases. The copy step also reports each repository whose copy differs from the script in this repository. The other repositories do not check this in CI, so a change here does not break their CI.
