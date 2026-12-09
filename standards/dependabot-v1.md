@@ -140,7 +140,7 @@ The check fails in these cases:
 
 The script does not approve the pull request. `main` does not require an approving review, so an approval adds nothing. The setting that lets GitHub Actions approve pull requests stays off. The script does not read the branch protection or the auto-merge setting of the repository. The merge itself cannot skip a required check, so the script does not need to check them.
 
-Today the four repositories that have a review script each keep their own copy, and the copies differ. Version 1 asks for one script, kept in this repository under `standards/`, that each repository copies unchanged. Each repository passes its own values as arguments in its workflow, e.g., the package name and the names of the required checks. The script holds no value for one repository. The copy step works in the same way as `sync_cases.py` for the credentials cases. The copy step also reports each repository whose copy differs from the script in this repository. The other repositories do not check this in CI, so a change here does not break their CI.
+There is one review script, kept in this repository under `standards/`, that each repository copies unchanged. Each repository passes its own values as arguments in its workflow, e.g., the package name and the names of the required checks. The script holds no value for one repository. The copy step works in the same way as `sync_cases.py` for the credentials cases. The copy step also reports each repository whose copy differs from the script in this repository. The other repositories do not check this in CI, so a change here does not break their CI.
 
 ## The auto-merge workflow
 
@@ -153,15 +153,14 @@ Each PyPI repository has `.github/workflows/dependabot-auto-merge.yml`, with the
 - It acts only when every required check passed on the current head commit, and the branch is not behind `main`.
 - It merges with `gh pr merge --squash --match-head-commit <sha>`, so that it merges only the commit that it reviewed. It does not use `--auto`, so the repository does not need the setting that allows auto-merge.
 - It never uses administrator rights to skip a check.
+- It uses only the built-in `GITHUB_TOKEN`. No repository stores a long-lived secret, e.g., a personal access token or a GitHub App key, for Dependabot.
 - It also has `workflow_dispatch` with a pull request number, so the owner can run the review again for an older pull request.
-
-The two repositories that use a `pull_request` workflow with `gh pr merge --auto` move to this design. That design merges every minor and patch update, including runtime dependencies and GitHub Actions.
 
 ## Keeping pull requests up to date
 
 `main` keeps the rule that a branch must be up to date. Without it, a pull request that passed its checks against an older `main` could merge. A merge by the auto-merge workflow uses the built-in `GITHUB_TOKEN`, and such a merge starts no workflow on `main`. So no check would test the result.
 
-When an update is behind `main`, the owner comments `@dependabot rebase` on it. Dependabot then pushes the update itself, and the push starts the checks. In the pull requests checked on 2026-12-08, Dependabot did this within 1 to 6 minutes. When two updates change the same lines of `uv.lock`, Dependabot rebases the second one by itself after the first one merges.
+When an update is behind `main`, the owner comments `@dependabot rebase` on it. Dependabot then pushes the update itself, usually within a few minutes, and the push starts the checks. Dependabot rebases an update by itself only when it has a merge conflict, not when it is only behind. So when two updates change the same lines of `uv.lock`, Dependabot rebases the second one by itself after the first one merges.
 
 No person and no workflow brings a Dependabot branch up to date in another way, e.g., with the "Update branch" button or with `gh pr update-branch`. Such a push adds a commit that Dependabot did not make. Dependabot then stops maintaining the pull request, and the review script no longer allows it to merge with no person.
 
@@ -257,4 +256,4 @@ These exceptions stay in version 1:
 
 A change that lets more updates merge with no person gets a new version number. A change that only makes the standard stricter, or that only fixes the text, goes into version 1, and this section lists it with its date.
 
-- 2026-12-08. Removed the background section, so that the standard states only the policy.
+- 2026-12-08. Removed the background section, so that the standard states only the policy. The rule that no repository stores a long-lived secret for Dependabot moved to the section on the auto-merge workflow.
