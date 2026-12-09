@@ -112,6 +112,7 @@ A trusted tool can merge with no person. So no trusted tool, and no other develo
 - The build job does not use the `setup-uv` cache. Another workflow writes that cache with development packages in it.
 - Every tool that the release workflow runs is pinned to an exact version with a hash, in `uv.lock` or in a requirements file. A tool that the workflow downloads by name, e.g., with `uvx twine`, is not allowed.
 - Every workflow pins the version of `uv` that `setup-uv` installs.
+- The build job gives the SHA-256 of its `SHA256SUMS` file as a job output. Each job that publishes or uploads the files compares the `SHA256SUMS` that it downloads with that output before it checks the files. A later job, e.g., one that tests the wheel with development packages, then cannot replace both the files and `SHA256SUMS`.
 
 ## The review script
 
@@ -258,4 +259,5 @@ These exceptions stay in version 1:
 
 A change that lets more updates merge with no person gets a new version number. A change that only makes the standard stricter, or that only fixes the text, goes into version 1, and this section lists it with its date.
 
+- 2026-12-08. Added the rule that publishing jobs check `SHA256SUMS` against an output of the build job, and said when the review script compares files with PyPI.
 - 2026-12-08. Removed the background section, so that the standard states only the policy. The rule that no repository stores a long-lived secret for Dependabot moved to the section on the auto-merge workflow.
