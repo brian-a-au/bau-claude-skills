@@ -16,7 +16,7 @@ import unittest
 from copy import deepcopy
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from unittest import mock
+import unittest.mock as mock
 
 SCRIPT = Path(__file__).resolve().parent.parent / "standards" / "dependabot" / "dependabot_review.py"
 _spec = importlib.util.spec_from_file_location("dependabot_review", SCRIPT)
