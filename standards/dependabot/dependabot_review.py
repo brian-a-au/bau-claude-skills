@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import http.client
 import json
 import os
 import re
@@ -48,13 +49,10 @@ def normalize(name: str) -> str:
     return re.sub(r"[-_.]+", "-", name).lower()
 
 
-def gh_json(endpoint: str, payload: dict[str, Any] | None = None) -> Any:
-    command = ["gh", "api", endpoint]
-    if payload is not None:
-        command.extend(["--method", "POST", "--input", "-"])
+def gh_json(endpoint: str) -> Any:
+    """Read-only GitHub API call. The script never writes through the API."""
     result = subprocess.run(
-        command,
-        input=json.dumps(payload) if payload is not None else None,
+        ["gh", "api", endpoint],
         capture_output=True,
         text=True,
         check=True,
@@ -64,9 +62,11 @@ def gh_json(endpoint: str, payload: dict[str, Any] | None = None) -> Any:
 
 
 def pr_identity(pr: dict[str, Any], repo: str) -> bool:
+    user = pr["user"] or {}
     return (
-        pr["user"]["login"] == DEPENDABOT_LOGIN
-        and pr["user"]["type"] == "Bot"
+        user.get("id") == DEPENDABOT_ID
+        and user.get("login") == DEPENDABOT_LOGIN
+        and user.get("type") == "Bot"
         and pr["state"] == "open"
         and not pr["draft"]
         and pr["base"]["ref"] == "main"
@@ -79,12 +79,12 @@ def pr_identity(pr: dict[str, Any], repo: str) -> bool:
 
 def commits_by_dependabot(commits: list[dict[str, Any]], expected_count: int) -> bool:
     """True only when Dependabot made every commit and none is missing."""
-    return len(commits) == expected_count and all(
+    return len(commits) == expected_count > 0 and all(
         (commit.get("author") or {}).get("id") == DEPENDABOT_ID
         and (commit.get("author") or {}).get("login") == DEPENDABOT_LOGIN
         and (commit.get("committer") or {}).get("login") == COMMITTER_LOGIN
-        and commit["commit"]["verification"]["verified"] is True
-        and len(commit["parents"]) == 1
+        and ((commit.get("commit") or {}).get("verification") or {}).get("verified") is True
+        and len(commit.get("parents") or []) == 1
         for commit in commits
     )
 
@@ -165,21 +165,21 @@ def _valid_artifact(artifact: dict[str, Any], name: str, version: str, *, wheel:
         and not url.fragment
         and valid_filename
         and re.fullmatch(r"sha256:[a-f0-9]{64}", artifact["hash"]) is not None
-        and isinstance(artifact["size"], int)
+        and type(artifact["size"]) is int
         and artifact["size"] > 0
     )
 
 
 def review_locks(before: dict[str, Any], after: dict[str, Any], policy: Policy) -> tuple[bool, str]:
     """Approve only trusted direct dev tools with a forward minor or patch update."""
+    old, new = _packages(before), _packages(after)
+    root = _root(old, policy)  # a wrong --package must fail, not give "manual"
     if {key: value for key, value in before.items() if key != "package"} != {
         key: value for key, value in after.items() if key != "package"
     }:
         return False, "Lockfile settings changed"
-    old, new = _packages(before), _packages(after)
     if old.keys() != new.keys():
         return False, "Packages were added or removed"
-    root = _root(old, policy)  # a wrong --package must fail, not give "manual"
     trusted = {normalize(name) for name in policy.trusted}
     changed = sorted(name for name in old if old[name] != new[name])
     if not changed or not set(changed) <= trusted:
@@ -194,7 +194,7 @@ def review_locks(before: dict[str, Any], after: dict[str, Any], policy: Policy) 
         if name not in dev or name in runtime:
             return False, f"{name} is not exclusively a direct development dependency"
         versions = [
-            re.fullmatch(r"(\d+)\.(\d+)\.(\d+)", package["version"])
+            re.fullmatch(r"(\d+)\.(\d+)\.(\d+)", package["version"], re.ASCII)
             for package in (previous, updated)
         ]
         if any(match is None for match in versions):
@@ -226,7 +226,7 @@ def review_locks(before: dict[str, Any], after: dict[str, Any], policy: Policy) 
 
 def read_lock(repo: str, sha: str) -> dict[str, Any]:
     content = gh_json(f"repos/{repo}/contents/uv.lock?ref={sha}")
-    if content["encoding"] != "base64" or content["size"] > 1_000_000:
+    if content["type"] != "file" or content["encoding"] != "base64" or content["size"] > 1_000_000:
         raise ValueError("Unsupported lockfile size or encoding")
     return tomllib.loads(base64.b64decode(content["content"]).decode("utf-8"))
 
@@ -304,6 +304,8 @@ def checks_ready(repo: str, number: int, required: frozenset[str]) -> bool:
     )
     # gh returns 1 for failing checks and 8 for pending checks. Invalid API
     # responses still raise; missing required check names never count as ready.
+    if not result.stdout.strip():
+        return False  # gh prints nothing while no required check has reported
     checks = json.loads(result.stdout)
     return (
         result.returncode == 0
@@ -321,7 +323,11 @@ def merge(repo: str, pr: dict[str, Any]) -> None:
         raise ValueError("PR identity changed during review")
     # Compare with the current main, not the base commit the PR recorded.
     comparison = gh_json(f"repos/{repo}/compare/main...{pr['head']['sha']}")
-    if comparison["behind_by"] != 0 or comparison["status"] != "ahead":
+    if (
+        comparison["behind_by"] != 0
+        or comparison["status"] != "ahead"
+        or comparison["merge_base_commit"]["sha"] != pr["base"]["sha"]
+    ):
         print("PR does not contain current main; wait for a branch update and fresh CI")
         return
     subprocess.run(
@@ -347,14 +353,17 @@ def resolve_pr(repo: str, event: dict[str, Any]) -> tuple[int | None, str | None
         if (
             run["event"] != "pull_request"
             or run["conclusion"] != "success"
-            or run["head_repository"]["full_name"] != repo
+            or (run["head_repository"] or {}).get("full_name") != repo
         ):
             return None, None
         sha = run["head_sha"]
         matches = [
             pr
-            for pr in gh_json(f"repos/{repo}/commits/{sha}/pulls")
-            if pr["state"] == "open" and pr["head"]["sha"] == sha and pr["base"]["ref"] == "main"
+            for pr in gh_json(f"repos/{repo}/commits/{sha}/pulls?per_page=100")
+            if pr["state"] == "open"
+            and pr["head"]["sha"] == sha
+            and pr["base"]["ref"] == "main"
+            and (pr["head"].get("repo") or {}).get("full_name") == repo
         ]
         return (matches[0]["number"], sha) if len(matches) == 1 else (None, None)
     if "pull_request" in event:
@@ -371,8 +380,15 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     parser.add_argument("--pr", type=int)
     parser.add_argument("--apply", action="store_true")
     args = parser.parse_args(argv)
-    if not re.fullmatch(r"[\w.-]+/[\w.-]+", args.repo):
+    if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", args.repo) or ".." in args.repo:
         parser.error("--repo must look like OWNER/NAME")
+    if args.pr is not None and args.pr < 1:
+        parser.error("--pr must be a positive number")
+    if args.pr is None and not os.environ.get("GITHUB_EVENT_PATH"):
+        parser.error("without --pr, GITHUB_EVENT_PATH must be set")
+    for value in [args.package, *args.trusted, *args.required_check]:
+        if not value.strip():
+            parser.error("--package, --trusted and --required-check must not be empty")
     environment_repo = os.environ.get("GITHUB_REPOSITORY")
     if environment_repo and environment_repo.lower() != args.repo.lower():
         parser.error(f"--repo {args.repo} differs from GITHUB_REPOSITORY {environment_repo}")
@@ -416,7 +432,14 @@ def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)  # bad arguments exit 2
     try:
         return run(args)
-    except (KeyError, ValueError, TypeError, OSError, subprocess.SubprocessError) as error:
+    except (
+        LookupError,
+        ValueError,
+        TypeError,
+        OSError,
+        http.client.HTTPException,
+        subprocess.SubprocessError,
+    ) as error:
         # API and parse errors fail closed rather than silently falling back.
         print(f"Dependabot review failed: {type(error).__name__}: {error}", file=sys.stderr)
         if isinstance(error, subprocess.CalledProcessError):

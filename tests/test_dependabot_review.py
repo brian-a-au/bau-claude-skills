@@ -84,7 +84,7 @@ def make_locks() -> tuple[dict, dict]:
 def make_pr() -> dict:
     return {
         "number": 122,
-        "user": {"login": "dependabot[bot]", "type": "Bot"},
+        "user": {"id": 49699333, "login": "dependabot[bot]", "type": "Bot"},
         "state": "open",
         "draft": False,
         "changed_files": 1,
@@ -106,6 +106,9 @@ def dependabot_commit(sha: str = "head") -> dict:
         "commit": {"verification": {"verified": True}},
         "parents": [{"sha": "p"}],
     }
+
+
+AHEAD = {"behind_by": 0, "status": "ahead", "merge_base_commit": {"sha": "base"}}
 
 
 def replace_package(lock: dict, name: str, version: str) -> None:
@@ -257,6 +260,17 @@ class LockReviewTest(unittest.TestCase):
         self.after["package"][2]["sdist"]["hash"] = "bad"
         self.assertFalse(review.review_locks(self.before, self.after, POLICY)[0])
 
+    def test_boolean_size_is_rejected(self) -> None:
+        self.after["package"][1]["sdist"]["size"] = True
+        with self.assertRaises(ValueError):
+            review.review_locks(self.before, self.after, POLICY)
+
+    def test_wrong_package_fails_even_when_settings_changed(self) -> None:
+        self.after["requires-python"] = ">=3.15"
+        policy = review.Policy("other-project", frozenset(TRUSTED), frozenset(CHECKS))
+        with self.assertRaises(ValueError):
+            review.review_locks(self.before, self.after, policy)
+
     def test_reject_duplicate_resolution(self) -> None:
         self.after["package"].append(deepcopy(self.after["package"][1]))
         with self.assertRaisesRegex(ValueError, "Duplicate package resolution"):
@@ -364,7 +378,7 @@ class IdentityTest(unittest.TestCase):
     def test_commit_count_mismatch_needs_manual_merge(self) -> None:
         self.assertFalse(review.commits_by_dependabot([dependabot_commit()], 2))
         self.assertFalse(review.commits_by_dependabot([dependabot_commit()] * 2, 1))
-        self.assertTrue(review.commits_by_dependabot([], 0))
+        self.assertFalse(review.commits_by_dependabot([], 0))
 
     def test_unverified_dependabot_commit_needs_manual_merge(self) -> None:
         commit = dependabot_commit()
@@ -534,7 +548,7 @@ class MergeTest(unittest.TestCase):
 
     def test_merge_is_bound_to_reviewed_commit(self) -> None:
         pr = make_pr()
-        api = mock.Mock(side_effect=[pr, {"behind_by": 0, "status": "ahead"}])
+        api = mock.Mock(side_effect=[pr, AHEAD])
         run = mock.Mock()
         with (
             mock.patch.object(review, "gh_json", api),
@@ -549,7 +563,7 @@ class MergeTest(unittest.TestCase):
 
     def test_merge_compares_with_current_main(self) -> None:
         pr = make_pr()
-        api = mock.Mock(side_effect=[pr, {"behind_by": 0, "status": "ahead"}])
+        api = mock.Mock(side_effect=[pr, AHEAD])
         with (
             mock.patch.object(review, "gh_json", api),
             mock.patch.object(review.subprocess, "run", mock.Mock()),
@@ -557,9 +571,26 @@ class MergeTest(unittest.TestCase):
             review.merge(REPO, pr)
         self.assertEqual(api.call_args_list[1].args[0], f"repos/{REPO}/compare/main...head")
 
+    def test_merge_waits_when_main_moved_past_the_reviewed_base(self) -> None:
+        pr = make_pr()
+        moved = {**AHEAD, "merge_base_commit": {"sha": "newer"}}
+        run = mock.Mock()
+        with (
+            mock.patch.object(review, "gh_json", mock.Mock(side_effect=[pr, moved])),
+            mock.patch.object(review.subprocess, "run", run),
+            contextlib.redirect_stdout(io.StringIO()),
+        ):
+            review.merge(REPO, pr)
+        run.assert_not_called()
+
+    def test_no_reported_checks_is_not_ready(self) -> None:
+        run = mock.Mock(return_value=mock.Mock(returncode=1, stdout=""))
+        with mock.patch.object(review.subprocess, "run", run):
+            self.assertFalse(review.checks_ready(REPO, 122, frozenset(CHECKS)))
+
     def test_merge_does_not_approve(self) -> None:
         pr = make_pr()
-        api = mock.Mock(side_effect=[pr, {"behind_by": 0, "status": "ahead"}])
+        api = mock.Mock(side_effect=[pr, AHEAD])
         with (
             mock.patch.object(review, "gh_json", api),
             mock.patch.object(review.subprocess, "run", mock.Mock()),
@@ -571,7 +602,7 @@ class MergeTest(unittest.TestCase):
 
     def test_behind_branch_cannot_be_merged(self) -> None:
         pr = make_pr()
-        api = mock.Mock(side_effect=[pr, {"behind_by": 1, "status": "diverged"}])
+        api = mock.Mock(side_effect=[pr, {"behind_by": 1, "status": "diverged", "merge_base_commit": {"sha": "base"}}])
         run = mock.Mock()
         with (
             mock.patch.object(review, "gh_json", api),
@@ -611,6 +642,25 @@ class MergeTest(unittest.TestCase):
             self.assertFalse(review.checks_ready(REPO, 122, frozenset(CHECKS)))
 
 
+class ReadLockTest(unittest.TestCase):
+    def test_reads_a_base64_file(self) -> None:
+        import base64
+
+        content = {"type": "file", "encoding": "base64", "size": 10,
+                   "content": base64.b64encode(b"version = 1\n").decode()}  # fmt: skip
+        with mock.patch.object(review, "gh_json", return_value=content):
+            self.assertEqual(review.read_lock(REPO, "abc"), {"version": 1})
+
+    def test_rejects_non_file_and_large_lockfiles(self) -> None:
+        for change in [{"type": "symlink"}, {"encoding": "none"}, {"size": 2_000_000}]:
+            with self.subTest(change=change):
+                content = {"type": "file", "encoding": "base64", "size": 10, "content": ""}
+                content.update(change)
+                with mock.patch.object(review, "gh_json", return_value=content):
+                    with self.assertRaises(ValueError):
+                        review.read_lock(REPO, "abc")
+
+
 class EventTest(unittest.TestCase):
     def test_stale_workflow_event_ignored(self) -> None:
         event = {
@@ -635,6 +685,31 @@ class EventTest(unittest.TestCase):
         }
         with mock.patch.object(review, "gh_json", lambda *_a: [make_pr()]):
             self.assertEqual(review.resolve_pr(REPO, event), (122, "head"))
+
+    def test_deleted_fork_workflow_event_is_ignored(self) -> None:
+        event = {"workflow_run": {"event": "pull_request", "conclusion": "success",
+                                  "head_sha": "head", "head_repository": None}}  # fmt: skip
+        with mock.patch.object(review, "gh_json", mock.Mock(side_effect=AssertionError)):
+            self.assertEqual(review.resolve_pr(REPO, event), (None, None))
+
+    def test_fork_pr_with_the_same_head_does_not_block_resolution(self) -> None:
+        fork = make_pr()
+        fork["number"] = 5
+        fork["head"]["repo"]["full_name"] = "someone/project"
+        event = {"workflow_run": {"event": "pull_request", "conclusion": "success",
+                                  "head_sha": "head", "head_repository": {"full_name": REPO}}}  # fmt: skip
+        with mock.patch.object(review, "gh_json", lambda *_a: [fork, make_pr()]):
+            self.assertEqual(review.resolve_pr(REPO, event), (122, "head"))
+
+    def test_deleted_pr_author_is_not_dependabot(self) -> None:
+        pr = make_pr()
+        pr["user"] = None
+        self.assertFalse(review.pr_identity(pr, REPO))
+
+    def test_user_id_must_match(self) -> None:
+        pr = make_pr()
+        pr["user"]["id"] = 1
+        self.assertFalse(review.pr_identity(pr, REPO))
 
     def test_failed_workflow_never_fetches_pr(self) -> None:
         event = {"workflow_run": {"event": "pull_request", "conclusion": "failure"}}
@@ -759,6 +834,29 @@ class MainTest(unittest.TestCase):
     def test_environment_repo_is_compared_without_case(self) -> None:
         with mock.patch.dict(os.environ, {"GITHUB_REPOSITORY": REPO.upper()}):
             self.assertEqual(review.parse_args(ARGS).repo, REPO)
+
+    def test_other_bad_arguments_exit_2(self) -> None:
+        base = ["--package", PACKAGE, "--trusted", "ruff", "--required-check", "lint"]
+        for argv in [
+            ["--repo", "../evil", "--pr", "1", *base],
+            ["--repo", REPO, "--pr", "0", *base],
+            ["--repo", REPO, "--pr", "1", "--package", "", "--trusted", "ruff", "--required-check", "x"],
+            ["--repo", REPO, *base],  # no --pr and no GITHUB_EVENT_PATH
+        ]:
+            with self.subTest(argv=argv):
+                with mock.patch.dict(os.environ, {}, clear=False):
+                    os.environ.pop("GITHUB_EVENT_PATH", None)
+                    with contextlib.redirect_stderr(io.StringIO()):
+                        with self.assertRaises(SystemExit) as caught:
+                            review.main(argv)
+                self.assertEqual(caught.exception.code, 2)
+
+    def test_lookup_error_exits_1(self) -> None:
+        with (
+            mock.patch.object(review, "gh_json", side_effect=IndexError("x")),
+            contextlib.redirect_stderr(io.StringIO()),
+        ):
+            self.assertEqual(review.main(ARGS), 1)
 
     def test_repo_matching_environment_is_accepted(self) -> None:
         with mock.patch.dict(os.environ, {"GITHUB_REPOSITORY": REPO}):
