@@ -118,7 +118,7 @@ These steps are the common path in the six repositories. Each repository's relea
    ```
 
 6. **Check the tag.** Run `git tag -v vX.Y.Z`. It must show a good signature.
-7. **Push only that tag.** Run `git push origin vX.Y.Z`. This publishes the release.
+7. **Push only that tag.** Run `git push origin vX.Y.Z`. This publishes the release. GitHub prints a notice that the push bypassed a tag ruleset, which is expected, as [The two tag rulesets](#the-two-tag-rulesets) says.
 8. **Watch the run to its end.**
 
    ```bash
@@ -184,6 +184,8 @@ Each of the six repositories has these two rulesets. Both cover the tags `refs/t
 | Restrict release tag creation to owner | Creating a `v*` tag | The owner's account only |
 
 So only the owner's account can create a release tag. Once a release tag exists, nobody can change it or delete it, not even the owner. A mistake therefore always needs a new version.
+
+When the owner's account pushes a release tag, GitHub accepts the tag and prints a notice that the push bypassed the ruleset. The notice starts with `Bypassed rule violations for refs/tags/vX.Y.Z` and ends with `Cannot create ref due to creations being restricted`. This notice is expected and is not a rejection. An agent that pushes the tag with the owner's account sees the same notice. To check the push, compare the tag on GitHub, from `gh api repos/brian-a-au/<repository>/git/ref/tags/vX.Y.Z`, with the local tag, and check that the release workflow started.
 
 These release docs name both rulesets.
 
@@ -444,6 +446,7 @@ The version is in the file name. A change that a repository must act on, e.g., a
 
 ### 2026-12-09
 
+- The section on the tag rulesets and step 7 of the release steps say that GitHub prints a notice when the owner's account bypasses the ruleset on a tag push, and that the notice is not a rejection.
 - The job names and the job order follow the release workflows after the change that keeps development packages out of the build. Each repository now has a job `check-dist` between `build` and the upload. In cja_auto_sdr, aa_auto_sdr, aa-health-duckdb and sdr-visualizer, lint and the tests moved from `build` to a job before it. This changes only the text.
 - The sdr-grader upload job checks the files against `SHA256SUMS` in the first attempt of a run, as in the other repositories.
 - The summary table gives the new number of jobs of each release workflow.
