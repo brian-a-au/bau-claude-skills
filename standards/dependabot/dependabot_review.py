@@ -305,7 +305,11 @@ def checks_ready(repo: str, number: int, required: frozenset[str]) -> bool:
     # gh returns 1 for failing checks and 8 for pending checks. Invalid API
     # responses still raise; missing required check names never count as ready.
     if not result.stdout.strip():
-        return False  # gh prints nothing while no required check has reported
+        if result.returncode == 1 and "no required checks reported" in result.stderr:
+            return False  # nothing has reported yet; a later completion retries
+        raise subprocess.CalledProcessError(
+            result.returncode, result.args, result.stdout, result.stderr
+        )
     checks = json.loads(result.stdout)
     return (
         result.returncode == 0
@@ -380,15 +384,17 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     parser.add_argument("--pr", type=int)
     parser.add_argument("--apply", action="store_true")
     args = parser.parse_args(argv)
-    if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", args.repo) or ".." in args.repo:
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*/[A-Za-z0-9][A-Za-z0-9_.-]*", args.repo):
         parser.error("--repo must look like OWNER/NAME")
     if args.pr is not None and args.pr < 1:
         parser.error("--pr must be a positive number")
     if args.pr is None and not os.environ.get("GITHUB_EVENT_PATH"):
         parser.error("without --pr, GITHUB_EVENT_PATH must be set")
-    for value in [args.package, *args.trusted, *args.required_check]:
-        if not value.strip():
-            parser.error("--package, --trusted and --required-check must not be empty")
+    for value in [args.package, *args.trusted]:
+        if not re.fullmatch(r"[A-Za-z0-9]([A-Za-z0-9._-]*[A-Za-z0-9])?", value):
+            parser.error("--package and --trusted need exact package names")
+    if not all(value.strip() for value in args.required_check):
+        parser.error("--required-check must not be empty")
     environment_repo = os.environ.get("GITHUB_REPOSITORY")
     if environment_repo and environment_repo.lower() != args.repo.lower():
         parser.error(f"--repo {args.repo} differs from GITHUB_REPOSITORY {environment_repo}")
@@ -434,6 +440,7 @@ def main(argv: list[str] | None = None) -> int:
         return run(args)
     except (
         LookupError,
+        AttributeError,
         ValueError,
         TypeError,
         OSError,

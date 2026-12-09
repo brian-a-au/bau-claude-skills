@@ -433,6 +433,16 @@ class IdentityTest(unittest.TestCase):
             self.assertFalse(review.evaluate_pr(REPO, pr, POLICY)[0])
         api.assert_not_called()
 
+    def test_renamed_or_added_file_needs_manual_merge(self) -> None:
+        for status in ("added", "renamed", "removed"):
+            with self.subTest(status=status):
+                files = [{"filename": "uv.lock", "status": status}]
+                with (
+                    mock.patch.object(review, "gh_json", return_value=files),
+                    mock.patch.object(review, "read_commits", return_value=[dependabot_commit()]),
+                ):
+                    self.assertFalse(review.evaluate_pr(REPO, make_pr(), POLICY)[0])
+
     def test_wrong_file_needs_manual_merge(self) -> None:
         files = [{"filename": "pyproject.toml", "status": "modified"}]
         with (
@@ -584,9 +594,23 @@ class MergeTest(unittest.TestCase):
         run.assert_not_called()
 
     def test_no_reported_checks_is_not_ready(self) -> None:
-        run = mock.Mock(return_value=mock.Mock(returncode=1, stdout=""))
+        run = mock.Mock(
+            return_value=mock.Mock(
+                returncode=1, stdout="", stderr="no required checks reported on the 'x' branch"
+            )
+        )
         with mock.patch.object(review.subprocess, "run", run):
             self.assertFalse(review.checks_ready(REPO, 122, frozenset(CHECKS)))
+
+    def test_gh_error_while_reading_checks_raises(self) -> None:
+        for code in (1, 4):
+            with self.subTest(code=code):
+                run = mock.Mock(
+                    return_value=mock.Mock(returncode=code, stdout="", stderr="HTTP 502", args=[])
+                )
+                with mock.patch.object(review.subprocess, "run", run):
+                    with self.assertRaises(review.subprocess.CalledProcessError):
+                        review.checks_ready(REPO, 122, frozenset(CHECKS))
 
     def test_merge_does_not_approve(self) -> None:
         pr = make_pr()
@@ -710,6 +734,11 @@ class EventTest(unittest.TestCase):
         pr = make_pr()
         pr["user"]["id"] = 1
         self.assertFalse(review.pr_identity(pr, REPO))
+
+    def test_pull_request_event_resolves_to_its_head(self) -> None:
+        event = {"pull_request": {"number": 7, "head": {"sha": "abc"}}}
+        self.assertEqual(review.resolve_pr(REPO, event), (7, "abc"))
+        self.assertEqual(review.resolve_pr(REPO, {}), (None, None))
 
     def test_failed_workflow_never_fetches_pr(self) -> None:
         event = {"workflow_run": {"event": "pull_request", "conclusion": "failure"}}
@@ -839,6 +868,9 @@ class MainTest(unittest.TestCase):
         base = ["--package", PACKAGE, "--trusted", "ruff", "--required-check", "lint"]
         for argv in [
             ["--repo", "../evil", "--pr", "1", *base],
+            ["--repo", "-x/y", "--pr", "1", *base],
+            ["--repo", REPO, "--pr", "1", "--package", PACKAGE, "--trusted", "ru/ff",
+             "--required-check", "lint"],
             ["--repo", REPO, "--pr", "0", *base],
             ["--repo", REPO, "--pr", "1", "--package", "", "--trusted", "ruff", "--required-check", "x"],
             ["--repo", REPO, *base],  # no --pr and no GITHUB_EVENT_PATH
