@@ -1,5 +1,5 @@
 # Template of .github/workflows/dependabot-policy.yml, version 1 of the Dependabot standard.
-# Lines that end in "# EDIT:" differ per repo. Everything else stays as it is.
+# Lines that carry "# EDIT:" differ per repo. Everything else stays as it is.
 # Pin each action by SHA, as the repo does today.
 name: dependabot-policy
 

@@ -74,5 +74,6 @@ updates:
   #   commit-message:
   #     prefix: build
 
-  # Add one block like the next one for each other ecosystem, e.g., docker.
-  # Use day friday, default-days 7 and the prefix ci. Delete this comment if not used.
+  # For each other ecosystem, e.g., docker, add a block like the github-actions
+  # block above, with day friday, default-days 7 and the prefix ci. Delete this
+  # comment when it is not used.

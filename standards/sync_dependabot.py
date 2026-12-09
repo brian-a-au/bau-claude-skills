@@ -47,7 +47,22 @@ def commit() -> str:
         )
     except (OSError, subprocess.CalledProcessError):
         return "unknown"
-    return out.stdout.strip()
+    sha = out.stdout.strip()
+    try:
+        clean = subprocess.run(
+            ["git", "-C", str(HERE), "diff", "--quiet", "HEAD", "--", str(SHARED)], check=False
+        ).returncode == 0
+    except OSError:
+        return "unknown"
+    return sha if clean else f"{sha}-dirty"
+
+
+def readable(path: Path) -> bool:
+    try:
+        path.read_bytes()
+    except OSError:
+        return False
+    return True
 
 
 def problems(dest: Path, want: str) -> list[str]:
@@ -56,7 +71,7 @@ def problems(dest: Path, want: str) -> list[str]:
     copy = scripts / NAME
     if not copy.is_file():
         found.append(f"missing: scripts/{NAME}")
-    elif digest(copy) != want:
+    elif not readable(copy) or digest(copy) != want:
         found.append(f"differs from the standard: scripts/{NAME}")
     source = scripts / SOURCE_NAME
     if not source.is_file():
@@ -93,8 +108,11 @@ def main(argv: list[str]) -> int:
         return 1 if found else 0
 
     scripts = dest / "scripts"
+    if scripts.exists() and not scripts.is_dir():
+        print(f"{scripts} is not a folder. Nothing was changed.", file=sys.stderr)
+        return 1
     scripts.mkdir(exist_ok=True)
-    shutil.copyfile(SHARED, scripts / NAME)
+    shutil.copy2(SHARED, scripts / NAME)
     record = {"file": NAME, "commit": commit(), "sha256": want}
     (scripts / SOURCE_NAME).write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
     print(f"Copied {NAME} to {scripts}")
