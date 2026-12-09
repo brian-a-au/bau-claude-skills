@@ -256,3 +256,5 @@ These exceptions stay in version 1:
 ## Versions of this standard
 
 A change that lets more updates merge with no person gets a new version number. A change that only makes the standard stricter, or that only fixes the text, goes into version 1, and this section lists it with its date.
+
+- 2026-12-08. Removed the background section, so that the standard states only the policy.
