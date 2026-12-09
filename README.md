@@ -78,6 +78,8 @@ Level 3 of the credentials standard sets one strict order for the credential loo
 
 The second one is the [release standard](standards/release-v1.md). It says how each tool repo releases a new version to PyPI and GitHub from one signed tag. It also lists the checks that each release workflow makes before and after the upload.
 
+The third one is the [Dependabot standard](standards/dependabot-v1.md). It says which dependency updates merge with no person and which wait for the owner. It also sets one schedule and one set of groups for every repo, and keeps development packages out of the release build.
+
 ## Installation
 
 You need [Claude Code](https://docs.anthropic.com/en/docs/claude-code) installed and configured. There are two ways to install the skills.
