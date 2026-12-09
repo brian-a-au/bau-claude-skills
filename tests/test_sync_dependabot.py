@@ -91,6 +91,12 @@ class SyncDependabotTest(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertNotIn("Traceback", result.stderr)
 
+    def test_source_record_that_is_a_folder_is_an_error(self) -> None:
+        (self.tmp / "scripts" / "dependabot_review.SOURCE.json").mkdir(parents=True)
+        result = run(str(self.tmp), cwd=self.tmp)
+        self.assertEqual(result.returncode, 1)
+        self.assertNotIn("Traceback", result.stderr)
+
     def test_help_and_bad_arguments(self) -> None:
         result = run("--help", cwd=self.tmp)
         self.assertEqual(result.returncode, 0)
@@ -113,8 +119,10 @@ class TemplatesTest(unittest.TestCase):
         except ImportError:
             yaml = None
         if yaml is not None:
-            for name in ("dependabot-policy.yml", "dependabot-auto-merge.yml", "dependabot.yml"):
-                self.assertIsInstance(yaml.safe_load((TEMPLATES / name).read_text(encoding="utf-8")), dict)
+            for path in [TEMPLATES / n for n in ("dependabot-policy.yml", "dependabot-auto-merge.yml", "dependabot.yml")] + [
+                ROOT / ".github" / "dependabot.yml"
+            ]:
+                self.assertIsInstance(yaml.safe_load(path.read_text(encoding="utf-8")), dict, path)
             data = yaml.safe_load(text)
             job = data["jobs"]["review-and-merge"]
             self.assertIn("concurrency", job)

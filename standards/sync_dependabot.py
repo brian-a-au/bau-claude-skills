@@ -49,12 +49,15 @@ def commit() -> str:
         return "unknown"
     sha = out.stdout.strip()
     try:
-        clean = subprocess.run(
-            ["git", "-C", str(HERE), "diff", "--quiet", "HEAD", "--", str(SHARED)], check=False
-        ).returncode == 0
-    except OSError:
+        status = subprocess.run(
+            ["git", "-C", str(HERE), "status", "--porcelain", "--", str(SHARED)],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+    except (OSError, subprocess.CalledProcessError):
         return "unknown"
-    return sha if clean else f"{sha}-dirty"
+    return f"{sha}-dirty" if status.stdout.strip() else sha
 
 
 def readable(path: Path) -> bool:
@@ -111,10 +114,14 @@ def main(argv: list[str]) -> int:
     if scripts.exists() and not scripts.is_dir():
         print(f"{scripts} is not a folder. Nothing was changed.", file=sys.stderr)
         return 1
-    scripts.mkdir(exist_ok=True)
-    shutil.copy2(SHARED, scripts / NAME)
     record = {"file": NAME, "commit": commit(), "sha256": want}
-    (scripts / SOURCE_NAME).write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
+    try:
+        scripts.mkdir(exist_ok=True)
+        shutil.copy2(SHARED, scripts / NAME)
+        (scripts / SOURCE_NAME).write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
+    except OSError as error:
+        print(f"Could not write to {scripts}: {error}", file=sys.stderr)
+        return 1
     print(f"Copied {NAME} to {scripts}")
     return 0
 
