@@ -9,7 +9,7 @@ This standard says how the Adobe tooling repos release a new version of their to
 - [sdr-visualizer](https://github.com/brian-a-au/sdr-visualizer)
 - [sdr-grader](https://github.com/brian-a-au/sdr-grader)
 
-The standard describes what is true on the `main` branch of each repository on 2026-12-01. It is a reference to use during a release. Each repository's own release doc has the detail, and this standard links to it.
+The standard describes what is true on the `main` branch of each repository on 2026-12-09. It is a reference to use during a release. Each repository's own release doc has the detail, and this standard links to it.
 
 ## Words used here
 
@@ -58,7 +58,7 @@ The sdr-grader full tier is the one exception to rule 3. For a full tier release
 
 The upload is its own job. The upload job lists the build job and `check-dist` in `needs`. GitHub starts a job only when every job that it needs ended with success. So when a gate fails, its job fails, and GitHub never starts the upload job. In five repositories, no job on the path to the upload uses `continue-on-error`. No such job has a condition that lets it run after a failure, e.g., `always()`. sdr-grader works in another way, as the end of this section says.
 
-The upload job does not build again. It fetches the files that the build job made and `check-dist` checked, and it uploads those files. It first checks them against the build job's `SHA256SUMS`. A test in each repository pins the jobs that the upload job waits for, as the table below says.
+The upload job does not build again. It fetches the files that the build job made and `check-dist` checked, and it uploads those files. It first checks them against the build job's `SHA256SUMS`. In sdr-grader it does so only in the first attempt of a run, as the end of this section says. A test in each repository pins the jobs that the upload job waits for, as the table below says.
 
 A test also pins that the upload job does not build, in these repositories.
 
@@ -78,7 +78,7 @@ In aa_auto_sdr and sdr-visualizer, the test or the policy script checks that the
 | sdr-visualizer | `browser-perf`, `gates`, `build` and `check-dist` | `scripts/check_workflow_policy.py`, which `tests/test_workflow_policy.py` tests, e.g., `test_publish_needs_every_gate_job` |
 | sdr-grader | `build`, `check-dist`, `draft-github`, `install-smoke`, `plugin-smoke` and `verify-prepublication` | `tests/test_workflow_security.py`, e.g., `test_release_check_dist_runs_the_checks_after_the_build_and_gates_publication` |
 
-sdr-grader works in another way. Its upload job `publish-pypi` lists six jobs in `needs`, but it checks the result of only four of them: `draft-github`, `install-smoke`, `plugin-smoke` and `verify-prepublication`. Each of these four waits for the build, directly or through another job. The draft job `draft-github` runs only when `candidate` ended with success and when `check-dist` or `recover` ended with success. These jobs use `always()` with an explicit condition on the result of each job they check, because a rerun takes the files of an earlier build. `build` and `check-dist` run only in the first attempt of a run, so no rerun builds again. In a later attempt, `recover` takes the same files from the draft release and checks them. The upload job runs only when each of the four jobs ended with success.
+sdr-grader works in another way. Its upload job `publish-pypi` lists six jobs in `needs`, but it checks the result of only four of them: `draft-github`, `install-smoke`, `plugin-smoke` and `verify-prepublication`. Each of these four waits for the build, directly or through another job. The draft job `draft-github` runs only when `candidate` ended with success and when `check-dist` or `recover` ended with success. These jobs use `always()` with an explicit condition on the result of each job they check, because a rerun takes the files of an earlier build. `build` and `check-dist` run only in the first attempt of a run, so no rerun builds again. In a later attempt, `recover` takes the same files from the draft release and checks them, and the upload job checks the files only by their attestations. The upload job runs only when each of the four jobs ended with success.
 
 ### Who may do what
 
@@ -168,7 +168,7 @@ Some gates work in their own way in some repositories.
 - In cja-audit-log-monitor, lint and the tests run in the job `ci`, which calls `ci.yml`. The build job stops when the repository is private, because `ci.yml` then skips its jobs.
 - In cja-audit-log-monitor, `scripts/check_version_sync.py` checks that the version files agree. `scripts/check_pypi_readme_links.py` checks the README links in the built packages. The first runs in `build`, before the build, and the second runs in `check-dist`. The job `ci` and `scripts/ci.sh` run both too.
 - In sdr-visualizer, the browser tests and the performance gates run in the job `browser-perf`. `scripts/release_gates.py` checks the tag and the changelog. Its command `versions` checks that the version files agree, and the `version-sync` check of each pull request runs it too. Its command `readme-links` checks the README links in the built packages, and the `lint` check of each pull request runs it too.
-- In sdr-grader, `scripts/check_version_sync.py --tag` checks that the tag matches the version. It also checks the dated changelog heading. `scripts/verify_published_readme.py` checks the README links in `verify-prepublication`, before the upload. It checks the description on PyPI again after the upload. The smoke test installs the wheel and the source package on four Python versions. `check-dist` writes `release-artifacts.json`, which lists the built files and their provenance. The upload job checks the files against the build job's `SHA256SUMS`.
+- In sdr-grader, `scripts/check_version_sync.py --tag` checks that the tag matches the version. It also checks the dated changelog heading. `scripts/verify_published_readme.py` checks the README links in `verify-prepublication`, before the upload. It checks the description on PyPI again after the upload. The smoke test installs the wheel and the source package on four Python versions. `check-dist` writes `release-artifacts.json`, which lists the built files and their provenance. The upload job checks the files against the build job's `SHA256SUMS`. In a later attempt of a run, `build` does not run, so the upload job checks the files only by their attestations.
 - In aa-health-duckdb, `scripts/check_version_sync.py` checks that the version files agree. The lint workflow runs it for each pull request too.
 - In aa-health-duckdb, the smoke test reads the version of the installed package with Python. It does not run `ahd --version`, which came with 0.1.25.
 
@@ -445,8 +445,9 @@ The version is in the file name. A change that a repository must act on, e.g., a
 ### 2026-12-09
 
 - The job names and the job order follow the release workflows after the change that keeps development packages out of the build. Each repository now has a job `check-dist` between `build` and the upload. In cja_auto_sdr, aa_auto_sdr, aa-health-duckdb and sdr-visualizer, lint and the tests moved from `build` to a job before it. This changes only the text.
-- The sdr-grader upload job checks the files against `SHA256SUMS`, as in the other repositories.
+- The sdr-grader upload job checks the files against `SHA256SUMS` in the first attempt of a run, as in the other repositories.
 - The summary table gives the new number of jobs of each release workflow.
+- The standard now describes `main` on 2026-12-09.
 
 ### 2026-12-08
 
