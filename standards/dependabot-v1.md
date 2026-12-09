@@ -14,22 +14,6 @@ The first six repositories publish a package to PyPI. This standard calls them t
 
 The standard is a target. It does not describe any one repository as it is today. The section [Per repository](#per-repository) lists what each repository still needs to change.
 
-## Why this standard exists
-
-On 2026-12-08 the repositories handled Dependabot in two different ways.
-
-- Four repositories ran a review script that lets only patch updates of a few named test tools merge with no person. The owner merged about 90% of the Dependabot pull requests by hand. Over the last 40 such pull requests per repository, the median time to merge was 8 to 21 hours, and the longest was 5 to 13 days.
-- Two repositories merged every minor and patch update with no person, with no review script. This included updates to runtime dependencies and to GitHub Actions.
-
-Pull requests also waited because `main` requires a branch to be up to date before a merge. When one Dependabot pull request merges, every other open one is behind `main`. Dependabot rebases a pull request by itself only when it has a merge conflict. It does not rebase a pull request that is only behind.
-
-This standard sets one policy for all repositories. It aims for these results:
-
-- The owner merges every update that can change what users install, and every update to the release workflow.
-- An update of a trusted development tool merges with no person once all required checks pass.
-- No development package can change what the release workflow builds.
-- The policy adds no long-lived secret to any repository.
-
 ## Words used here
 
 - **The owner.** The person who owns the repositories.
