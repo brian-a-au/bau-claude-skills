@@ -233,7 +233,7 @@ The files of each repository meet version 1 since the date in this table. The pu
 | cja-audit-log-monitor | 2026-12-09 | [#59](https://github.com/brian-a-au/cja-audit-log-monitor/pull/59), [#60](https://github.com/brian-a-au/cja-audit-log-monitor/pull/60), [#61](https://github.com/brian-a-au/cja-audit-log-monitor/pull/61) |
 | sdr-visualizer | 2026-12-09 | [#179](https://github.com/brian-a-au/sdr-visualizer/pull/179), [#180](https://github.com/brian-a-au/sdr-visualizer/pull/180) |
 | sdr-grader | 2026-12-09 | [#222](https://github.com/brian-a-au/sdr-grader/pull/222), [#223](https://github.com/brian-a-au/sdr-grader/pull/223), [#226](https://github.com/brian-a-au/sdr-grader/pull/226) |
-| bau-claude-skills | 2026-12-09 | [#29](https://github.com/brian-a-au/bau-claude-skills/pull/29), [#34](https://github.com/brian-a-au/bau-claude-skills/pull/34) and the pull request that adds this table |
+| bau-claude-skills | 2026-12-09 | [#29](https://github.com/brian-a-au/bau-claude-skills/pull/29), [#34](https://github.com/brian-a-au/bau-claude-skills/pull/34), [#35](https://github.com/brian-a-au/bau-claude-skills/pull/35) |
 
 These repository settings are still to change:
 
