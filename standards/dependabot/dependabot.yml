@@ -1,0 +1,78 @@
+# Template of .github/dependabot.yml, version 1 of the Dependabot standard.
+# Dependabot opens one pull request each week for the minor and patch updates of
+# each group. A major update gets its own pull request. The review script
+# merges the group of trusted tools with no person when its rules hold. The
+# owner merges every other update.
+#
+# Lines that carry "# EDIT:" differ per repo. Keep the names in the group
+# dev-minor-and-patch the same as the --trusted arguments of the two workflows.
+# An ecosystem or package that a repo leaves out gets a comment with the reason.
+version: 2
+updates:
+  - package-ecosystem: uv
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 4
+    groups:
+      # A package goes into the first group that matches it, so this group stays first.
+      dev-minor-and-patch:
+        patterns: # EDIT: exact names of the trusted tools of the repo, with no wildcard
+          - ruff
+          - pytest
+          - pytest-cov
+          - pytest-xdist
+        update-types:
+          - minor
+          - patch
+      runtime-minor-and-patch:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
+    commit-message:
+      prefix: build
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: wednesday
+    cooldown:
+      default-days: 7
+    groups:
+      actions-minor-and-patch:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
+    commit-message:
+      prefix: ci
+
+  # Optional. Use it when the repo has a folder of hash-pinned release tools,
+  # e.g., requirements/release-check.txt in cja_auto_sdr. Delete it otherwise.
+  # The owner merges these updates. A release tool is never a trusted tool, so
+  # the review script never merges one with no person.
+  # - package-ecosystem: pip
+  #   directory: /requirements # EDIT: the folder of the requirements files
+  #   schedule:
+  #     interval: weekly
+  #     day: monday
+  #   cooldown:
+  #     default-days: 4
+  #   groups:
+  #     release-tools-minor-and-patch:
+  #       patterns:
+  #         - "*"
+  #       update-types:
+  #         - minor
+  #         - patch
+  #   commit-message:
+  #     prefix: build
+
+  # Add one block like the next one for each other ecosystem, e.g., docker.
+  # Use day friday, default-days 7 and the prefix ci. Delete this comment if not used.

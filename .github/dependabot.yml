@@ -1,15 +1,22 @@
 # Dependabot opens pull requests that update the CI packages in
 # requirements-ci.txt and the GitHub Actions in .github/workflows. It checks
-# once a week and puts the minor and patch updates of each kind in one pull
-# request. A major update gets its own pull request.
+# once a week, on the days in the Dependabot standard, and waits some days after
+# a release before it proposes it. The minor and patch updates of each kind go
+# into one pull request. A major update gets its own pull request. The owner
+# merges every one of them, because this repo has no trusted tools.
 version: 2
 updates:
   - package-ecosystem: pip
     directory: /
     schedule:
       interval: weekly
+      day: monday
+    cooldown:
+      default-days: 4
     groups:
       python-minor-and-patch:
+        patterns:
+          - "*"
         update-types:
           - minor
           - patch
@@ -20,8 +27,13 @@ updates:
     directory: /
     schedule:
       interval: weekly
+      day: wednesday
+    cooldown:
+      default-days: 7
     groups:
       actions-minor-and-patch:
+        patterns:
+          - "*"
         update-types:
           - minor
           - patch
