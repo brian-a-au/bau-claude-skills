@@ -1,9 +1,10 @@
 # Standards
 
-This folder holds the standards that the Adobe tooling repos share. It has two standards.
+This folder holds the standards that the Adobe tooling repos share. It has three standards.
 
 - [The Adobe credentials standard, version 1](adobe-credentials-v1.md)
 - [The release standard, version 1](release-v1.md)
+- [The Dependabot standard, version 1](dependabot-v1.md)
 
 ## Adobe credentials standard, version 1
 
@@ -40,12 +41,19 @@ The standard describes each repo as it is today. It holds these parts.
 
 Each repo's own release doc has the detail.
 
+## Dependabot standard, version 1
+
+The standard says how the seven repos handle the pull requests that Dependabot opens. It sets one schedule, one set of groups and a 3 day wait after each release. Updates of development dependencies merge with no person when a shared review script allows it and every required check passes. The owner merges every update of a runtime dependency or a GitHub Action, every major update and every security update. Security updates have a time limit by severity. A catch-up workflow with a GitHub App token keeps the updates that may merge with no person up to date with `main`.
+
+The standard is a target. Its last section lists what each repo still needs to change.
+
 ## Files
 
 | File | What it is |
 |---|---|
 | [`adobe-credentials-v1.md`](adobe-credentials-v1.md) | The rules of the Adobe credentials standard |
 | [`release-v1.md`](release-v1.md) | The release standard |
+| [`dependabot-v1.md`](dependabot-v1.md) | The Dependabot standard |
 | [`codes-v1.json`](codes-v1.json) | The codes for the results of the live test, and for errors, notices and warnings |
 | [`schemas/`](schemas/) | The JSON shapes for the config check, the live test and a tool's list of known differences |
 | [`cases/adobe-credentials-v1/`](cases/adobe-credentials-v1/) | The shared test cases |
