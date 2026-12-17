@@ -71,7 +71,7 @@ With several data views, a failed data view does not stop the others. The exit c
 
 JSON shape: `{"format_version": 1, "runs": [...]}`. Each run has `run_id`, `data_view_id`, `data_view_name`, `segment_id`, `status`, `day`, `method`, `method_name`, `sensitivity`, `threshold`, `spike_threshold`, `current_day`, `stale`, `failed_after`, `warning`, `events`, `dataset_events` and `alerts`. `threshold` and `spike_threshold` are shares, e.g., `0.3` is 30 percent. Each alert has `alert` (`unusual`, `large drop`, `large spike`, `dropped to zero`), `anomaly`, `component_id`, `name`, `group`, `metric_type`, `value`, `usual`, `expected`, `pct_vs_usual`, `since`, `days`, `at_least`, `is_new`, `event` and `also`. `pct_vs_usual` is also a share. `also` lists the derived fields whose alerts are listed under this alert. Ignore fields you do not know, because later versions add fields.
 
-A data-view-wide event is 10 or more alerts of one kind that cover at least half of the components that collected data, e.g., when the whole data view stopped collecting. A dataset event is 3 or more alerts that cover at least half of the components of one dataset that collected data and can raise alerts, e.g., when one dataset stopped.
+A data-view-wide event is 10 or more alerts of one kind that cover at least half of the components that collected data and can raise alerts, e.g., when the whole data view stopped collecting. A dataset event is 3 or more alerts that cover at least half of the components of one dataset that collected data and can raise alerts, e.g., when one dataset stopped.
 
 ## DuckDB
 
@@ -83,7 +83,7 @@ A data-view-wide event is 10 or more alerts of one kind that cover at least half
 
 Open it with `duckdb -readonly <file>`. The `duckdb` CLI (2.0 or newer) is a separate install, e.g., `brew install duckdb`. The `latest_runs` view has the columns of `runs`, e.g., `run_id`, `data_view_id`, `data_view_name`, `segment_id`, `today` and `status`. While `chd run`, `chd individual`, `chd prune` or `chd import` writes to the file, nothing else can open it. An open `duckdb` session blocks those four commands.
 
-Tables: `runs`, `datasets`, `left_out`, `components`, `daily_values`, `pairs`, `top_items`, `issues`. Views: `latest_runs` (latest finished run per data view and segment) and `component_days`. Table macros: `alerts(run, ...)`, `data_view_events(run, ...)`, `dataset_events(run, ...)` and `anomaly_days(run, ...)`.
+Tables: `runs`, `datasets`, `left_out`, `components`, `groups`, `daily_values`, `pairs`, `top_items`, `issues`, and `schema_version` and `views_version` for the layout. Views: `latest_runs` (latest finished run per data view and segment) and `component_days`. Table macros: `alerts(run, ...)`, `data_view_events(run, ...)`, `dataset_events(run, ...)` and `anomaly_days(run, ...)`.
 
 ```sql
 FROM latest_runs SELECT run_id, data_view_name, today, status;
@@ -99,7 +99,8 @@ The repo's `docs/duckdb.md` has recipes for alert emails, owner routing and dige
 | "The credential cannot reach Customer Journey Analytics" | CJA answered HTTP 401 or 403. Add the CJA API and the Adobe Experience Platform API to the credential, put its technical account in a CJA product profile, and check the org ID. |
 | `check` signs in but sees no data views | The product profile holds no data views. Add them in the Admin Console. |
 | "No dimensions or metrics of this data view are visible" | The product profile hides them. Add the data view's dimensions and metrics to it. |
-| No Adobe anomaly flags or expected values | The product profile does not allow anomaly detection. Add the permission, or use a local `--anomaly-method`. |
+| No Adobe flags on dimensions | Normal. With `adobe`, only metrics get expected values and unusual flags. Use a local `--anomaly-method` to flag dimensions. |
+| No Adobe anomaly flags or expected values on metrics | The product profile does not allow anomaly detection. Add the permission, or use a local `--anomaly-method`. |
 | "Dimension counts: not allowed" | Adobe refused the report that counts a dimension, so a run checks only the metrics. The product profile probably hides the dimensions. |
 | Warning about 20 percent fewer components than last time | Data did not stop. The run cannot see some components. Usually the product profile changed, or the run used a different credential. |
 | "is in use by another program" | A `duckdb` session or another `chd` command has the file open. Close it. |

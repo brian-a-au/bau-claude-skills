@@ -107,11 +107,13 @@ chd run --profile prod --all-data-views
 chd alerts --profile prod --all-data-views > alerts.txt && mail -s "CJA Health alerts" team@example.com < alerts.txt
 ```
 
-In cron or launchd, use the full path to `chd` (find it with `command -v chd`, often `~/.local/bin/chd`), because the job's PATH may not include it. `chd` itself sends no email. The repo has example scripts, `docs/examples/send_alerts.py` for HTML email and `send_slack.py` for Slack, which read `chd alerts --format json`. Download each one from the release tag that matches the installed `chd`, as the repo's `docs/email-alerts.md` shows. `send_alerts.py` also warns about old runs, so prefer it over the plain `mail` line. The repo's `docs/scheduling.md` covers cron, launchd and Windows Task Scheduler. Add `--yes` to `chd prune` in a scheduled job, because it cannot answer the prompt.
+In cron or launchd, use the full path to `chd` (find it with `command -v chd`, often `~/.local/bin/chd`), because the job's PATH may not include it. `chd` itself sends no email. The repo has example scripts, `docs/examples/send_alerts.py` for HTML email and `send_slack.py` for Slack, which read `chd alerts --format json`. Download each one from the release tag that matches the installed `chd`, as the repo's `docs/email-alerts.md` and `docs/slack-alerts.md` show. Both scripts also warn about old runs, so prefer them over the plain `mail` line. The repo's `docs/scheduling.md` covers cron, launchd and Windows Task Scheduler. Add `--yes` to `chd prune` in a scheduled job, because it cannot answer the prompt.
 
 ## Anomaly methods
 
 `--anomaly-method` takes `adobe` (default), `weekday-median`, `weekday-iqr` or `weekday-trend`. `--anomaly-sensitivity` takes `low`, `normal` or `high`, and works only with the three local methods. With `adobe`, `low` or `high` is an error. `CHD_ANOMALY_METHOD` and `CHD_ANOMALY_SENSITIVITY` set the defaults for `run`, `individual`, `render` and `alerts`. Set them once in a scheduled job so the report and the alerts flag the same values.
+
+With `adobe`, only metrics get expected values and unusual flags. Adobe gives them only with a daily trend of a metric, so a dimension is never an unusual value. A dimension can still be a large drop, a large spike or a drop to zero. The three local methods flag the dimensions too.
 
 ```bash
 chd render --run 3 --anomaly-method weekday-median    # rebuild the report, no calls to Adobe
@@ -121,7 +123,7 @@ The method is not stored with the run, so you can `render` any stored run with a
 
 ## When the report has no Adobe anomaly flags
 
-The credential's product profile does not allow anomaly detection. The run still finishes, but the report has no expected values or Adobe flags, and it says so. `chd check --data-view <data view>` shows "Anomaly detection: not allowed" and exits 5.
+First check whether the missing flags are on dimensions only. That is normal with the `adobe` method, as the section above says, and needs no fix. When the metrics have no flags either, the credential's product profile does not allow anomaly detection. The run still finishes, but the report has no expected values or Adobe flags, and it says so. `chd check --data-view <data view>` shows "Anomaly detection: not allowed" and exits 5.
 
 - Fix: in the Adobe Admin Console, add the permission for anomaly detection to the CJA product profile that holds the technical account. Then run `chd check --data-view <data view>` to confirm.
 - Workaround with no new run: `chd render --run N --anomaly-method weekday-median`.
@@ -140,4 +142,4 @@ When `chd check` shows "Dimension counts: not allowed", Adobe refused the report
 
 ## Exit codes
 
-`0` worked. `1` failed, or a run ended "failed", or the credential lookup stopped with an `Error [code]` line, or `chd config` found no whole credential, or `alerts` found a data view with no finished run. `2` bad option on the command line, or `check` got a `--data-view` that matches nothing the credential can see, or matches more than one data view. `3` `run` or `individual` finished with some problems ("partial"). `4` `alerts` found no alerts. `5` `check` found limited access or could not run a check. `130` stopped with Ctrl-C. `141` the program that reads the output closed it early, e.g., `head`.
+`0` worked. `1` failed, or a run ended "failed", or the credential lookup stopped with an `Error [code]` line (except the case under `2`), or `chd config` found no whole credential, or `alerts` found a data view with no finished run. `2` bad option on the command line, or `--profile` together with `--config` on any command but `config`, which also prints `Error [profile_and_config_both_given]`, or `check` got a `--data-view` that matches nothing the credential can see, or matches more than one data view. `3` `run` or `individual` finished with some problems ("partial"). `4` `alerts` found no alerts. `5` `check` found limited access or could not run a check. `130` stopped with Ctrl-C. `141` the program that reads the output closed it early, e.g., `head`.
