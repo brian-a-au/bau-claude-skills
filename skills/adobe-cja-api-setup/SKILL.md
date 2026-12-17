@@ -69,7 +69,7 @@ export SECRET="YOUR_CLIENT_SECRET"
 export SCOPES="openid,AdobeID,read_organizations,additional_info.projectedProductContext"
 ```
 
-For several orgs, `cja_auto_sdr --profile-add NAME` writes `~/.cja/orgs/NAME/config.json`, with mode 0600. A profile name starts with a letter or a digit, has 64 characters or fewer, and holds letters, digits, dots, underscores and hyphens. `cja-audit-log-monitor` 0.1.6 and newer reads the same profiles with `--profile NAME`. Its own order differs, so see the `cja-audit-log-monitor` skill. Both tools warn when the group or other users can read a credential file. Run `chmod 600` on it.
+For several orgs, `cja_auto_sdr --profile-add NAME` writes `~/.cja/orgs/NAME/config.json`, with mode 0600. A profile name starts with a letter or a digit, has 64 characters or fewer, and holds letters, digits, dots, underscores and hyphens. `cja-audit-log-monitor` 0.1.6 and newer reads the same profiles with `--profile NAME`. Its own order differs, so see the `cja-audit-log-monitor` skill. `chd` (cja-health-duckdb) reads them too, and the `cja-health-duckdb` skill covers its order. The tools warn when the group or other users can read a credential file. Run `chmod 600` on it.
 
 Never commit credentials. Add `config.json` and `.env` to `.gitignore`. Use a secrets store in CI.
 

@@ -1,6 +1,6 @@
 # Claude Code Skills
 
-A collection of Claude Code skills for Adobe Analytics and Customer Journey Analytics. Use them to understand the core concepts, set up API access, and run the Solution Design Reference tools for generating, grading, visualizing, and tracking your implementation. Two more skills cover monitoring: the health of Adobe Analytics report suites, and the CJA audit logs.
+A collection of Claude Code skills for Adobe Analytics and Customer Journey Analytics. Use them to understand the core concepts, set up API access, and run the Solution Design Reference tools for generating, grading, visualizing, and tracking your implementation. Three more skills cover monitoring. They check the health of Adobe Analytics report suites and of CJA data views, and they watch the CJA audit logs.
 
 ## Skills
 
@@ -32,6 +32,7 @@ A collection of Claude Code skills for Adobe Analytics and Customer Journey Anal
 | Skill | What it does |
 | ----- | ------------ |
 | [aa-health-duckdb](skills/aa-health-duckdb/SKILL.md) | Runs the `ahd` CLI to check the health of Adobe Analytics report suites. It finds anomalies, large drops and spikes, and drops to zero for every custom event, eVar and prop, stores each run in DuckDB, and writes an offline HTML report. It also covers daily alert emails. |
+| [cja-health-duckdb](skills/cja-health-duckdb/SKILL.md) | Runs the `chd` CLI to check the health of CJA data views. It finds anomalies, large drops and spikes, and drops to zero for every dimension and metric, stores each run in DuckDB, and writes an offline HTML report. It also covers daily alert emails. |
 | [cja-audit-log-monitor](skills/cja-audit-log-monitor/SKILL.md) | Runs `cja-audit-log-monitor` to search, export and watch CJA audit logs. It covers alert rules for bulk deletes, exports and shares, anomaly scans, and sending alerts to Slack or a webhook. |
 
 ### Workflow
@@ -63,7 +64,7 @@ The diagram is editable: open [`assets/how-it-fits-together.excalidraw`](assets/
 
 ## Monitoring tools
 
-The monitoring skills wrap `aa-health-duckdb` and `cja-audit-log-monitor`. `cja-health-duckdb` has no skill yet. The tools do not use SDR snapshots. Each one calls Adobe directly and only reads data.
+The three monitoring skills wrap these tools. They do not use SDR snapshots. Each one calls Adobe directly and only reads data.
 
 | Tool | Role |
 | ---- | ---- |
