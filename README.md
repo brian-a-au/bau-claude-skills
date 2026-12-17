@@ -63,18 +63,19 @@ The diagram is editable: open [`assets/how-it-fits-together.excalidraw`](assets/
 
 ## Monitoring tools
 
-The two monitoring skills wrap these tools. They do not use SDR snapshots. Each one calls Adobe directly and only reads data.
+The monitoring skills wrap `aa-health-duckdb` and `cja-audit-log-monitor`. `cja-health-duckdb` has no skill yet. The tools do not use SDR snapshots. Each one calls Adobe directly and only reads data.
 
 | Tool | Role |
 | ---- | ---- |
 | [aa-health-duckdb](https://github.com/brian-a-au/aa-health-duckdb) | Check the health of Adobe Analytics report suites, with run history in DuckDB |
+| [cja-health-duckdb](https://github.com/brian-a-au/cja-health-duckdb) | Check the health of CJA data views, with run history in DuckDB |
 | [cja-audit-log-monitor](https://github.com/brian-a-au/cja-audit-log-monitor) | Search, export and watch CJA audit logs, with alert rules |
 
 ## Standards
 
 The [`standards/`](standards/) folder holds the rules that these tools share. The first one is the [Adobe credentials standard](standards/adobe-credentials-v1.md). It says how a tool finds, checks, shows and protects an Adobe credential, and it comes with shared test cases that each tool runs. The standard is a target, and each tool repo lists the rules it does not meet yet in its `known-differences.json` file.
 
-Level 3 of the credentials standard sets one strict order for the credential lookup. Four tools apply it: `cja-audit-log-monitor` since 0.1.6, `cja_auto_sdr` since 3.15.0, `aa_auto_sdr` since 1.27.0 and `aa-health-duckdb` since 0.2.0. `sdr-grader` does not look up a credential, so Level 3 does not apply to it. In its `--dataview` and `--rsid` modes, `cja_auto_sdr` or `aa_auto_sdr` does the lookup. `sdr-visualizer` also leaves the lookup to those tools, except when it collects workspace usage. That lookup still differs from Level 3 in a few ways, and the tool's `known-differences.json` lists them.
+Level 3 of the credentials standard sets one strict order for the credential lookup. Five tools apply it: `cja-audit-log-monitor` since 0.1.6, `cja_auto_sdr` since 3.15.0, `aa_auto_sdr` since 1.27.0, `aa-health-duckdb` since 0.2.0 and `cja-health-duckdb` since its first release, 0.1.0. `sdr-grader` does not look up a credential, so Level 3 does not apply to it. In its `--dataview` and `--rsid` modes, `cja_auto_sdr` or `aa_auto_sdr` does the lookup. `sdr-visualizer` also leaves the lookup to those tools, except when it collects workspace usage. That lookup still differs from Level 3 in a few ways, and the tool's `known-differences.json` lists them.
 
 The second one is the [release standard](standards/release-v1.md). It says how each tool repo releases a new version to PyPI and GitHub from one signed tag. It also lists the checks that each release workflow makes before and after the upload.
 
@@ -138,12 +139,13 @@ The skills drive a set of SDR command line tools. Each tool is a separate packag
 | `sdr-grader` | 3.11 or newer | `uv tool install sdr-grader` |
 | `sdr-visualizer` | 3.11 or newer | `uv tool install sdr-visualizer` |
 | `ahd` | 3.12 or newer | `uv tool install aa-health-duckdb` |
+| `chd` | 3.12 or newer | `uv tool install cja-health-duckdb` |
 | `cja-audit-log-monitor` | 3.11 or newer | `uv tool install cja-audit-log-monitor` |
 
 The tools read live data from Adobe, so they need OAuth Server to Server credentials. Set these up once with the `adobe-analytics-api-setup` skill for Adobe Analytics, or the `adobe-cja-api-setup` skill for CJA. Each tool finds the credentials in one of these ways:
 
 - `aa_auto_sdr` and `ahd` read the profiles in `~/.aa/orgs/`.
-- `cja_auto_sdr` and `cja-audit-log-monitor` read the profiles in `~/.cja/orgs/`. `cja-audit-log-monitor` can also read environment variables, a `.env` file or its config file.
+- `cja_auto_sdr`, `cja-audit-log-monitor` and `chd` read the profiles in `~/.cja/orgs/`. `cja-audit-log-monitor` and `chd` can also read environment variables, a `.env` file or a config file.
 - `sdr-grader` and `sdr-visualizer` pass `--profile NAME` to the generator they run.
 
 ## Checks

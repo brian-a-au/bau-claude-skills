@@ -5,6 +5,7 @@ This standard says how the Adobe tooling repos find, check, show and protect an 
 - aa_auto_sdr
 - aa-health-duckdb
 - cja_auto_sdr
+- cja-health-duckdb
 - cja-audit-log-monitor
 - sdr-visualizer
 - sdr-grader
@@ -84,7 +85,7 @@ The credential fields are `org_id`, `client_id`, `secret` and `scopes`. The rule
 
 ### L2.2 Variable names
 
-The environment variables are `ORG_ID`, `CLIENT_ID`, `SECRET` and `SCOPES`. aa-health-duckdb keeps its `AHD_ORG_ID`, `AHD_CLIENT_ID`, `AHD_SECRET` and `AHD_SCOPES` names as well.
+The environment variables are `ORG_ID`, `CLIENT_ID`, `SECRET` and `SCOPES`. aa-health-duckdb keeps its `AHD_ORG_ID`, `AHD_CLIENT_ID`, `AHD_SECRET` and `AHD_SCOPES` names as well. cja-health-duckdb keeps its `CHD_ORG_ID`, `CHD_CLIENT_ID`, `CHD_SECRET` and `CHD_SCOPES` names as well.
 
 The names are upper case, in the environment and in `.env`. A name in another case, e.g., `secret` or `Client_Id`, is not one of these variables. On Windows the environment does not keep names in different case apart, so the rule for the environment holds where the system keeps case.
 
@@ -200,7 +201,7 @@ A review of the first tool releases against version 1 found these faults. A fix 
 
 1. **Case check-004 contradicts rule L3.2.** check-004 gives the same sources as case partial-002. Both have the environment variables without `secret` and `scopes`, and a default config file with credential B. partial-002 expects the error `partial_source`, as rule L3.2 says. check-004 expects the config check to report the environment variables as a skipped source, and it has no `until_rule`, so a tool that meets L3.2 runs it too. Under L3.2 the partial source stops the lookup, so it is not skipped in favor of a lower source. Until a later version settles this, a tool that meets L3.2 reports the partial source in `sources` with `skipped` set to `partial` and with `missing`, beside the problem `partial_source`. That output passes both cases.
 2. **A Level 2 rule changes a lookup result.** The section on the levels says that the Level 2 rules change no lookup result. Rule L2.4 says that `file_unreadable` stops the lookup, so a tool that used to pass over a file that it cannot read, and use a lower source, gets a different result. Until a later version settles this, a tool that stops at the file meets L2.4. A tool that cannot stop there yet without changing the result for a person lists L2.4 in `known-differences.json`, and its changelog names the release that makes the change.
-3. **The live test shape cannot describe a run with no credential.** The shape requires `source` and its `kind`, and no `kind` means that no source was found. aa-health-duckdb and cja-audit-log-monitor print no live test JSON when they find no credential. Until a later version settles this, a live test that finds no credential may print no JSON. It reports the error `no_credential` as it reports its other errors, with its usual exit code.
+3. **The live test shape cannot describe a run with no credential.** The shape requires `source` and its `kind`, and no `kind` means that no source was found. aa-health-duckdb, cja-health-duckdb and cja-audit-log-monitor print no live test JSON when they find no credential. Until a later version settles this, a live test that finds no credential may print no JSON. It reports the error `no_credential` as it reports its other errors, with its usual exit code.
 4. **The text on when a notice prints disagrees.** The section on Level 3 says that a command prints each notice of a lookup once per run. Rule L3.4 says that a tool prints `dotenv_value_replaced` each time it fills in a value from `.env`. Until a later version settles this, a tool may print `dotenv_value_replaced` once per run, or once for each value that it fills in. Both pass the cases.
 5. **The levels section promises more than `known-differences.json` asks.** The section on the levels says that every tool meets Levels 1 and 2 in its next release. `known-differences.json` lets a difference have no `planned` release, and nothing stops a tool from listing a Level 1 or Level 2 rule there. Until a later version settles this, a tool lists every Level 1 or Level 2 rule that it does not meet yet, with `planned` when it has a release in mind. An entry without `planned` is an open difference.
 6. **Nine codes have no case.** No case expects these codes:
@@ -217,7 +218,7 @@ A review of the first tool releases against version 1 found these faults. A fix 
    Until a later version adds cases, a tool that can detect one of these uses the code as the codes file says, and tests it in its own tests.
 7. **Rule L2.4 names JSON, but one tool's config file is YAML.** Rule L2.4 and the meaning of `file_unreadable` say "not valid JSON". The config file of cja-audit-log-monitor is YAML or JSON. Until a later version settles this, a config file in another format, e.g., YAML, is `file_unreadable` when the reader of that format cannot read it, or when it does not hold one mapping. The text of a `not_json` source in the cases is not valid YAML either, so the cases hold for such a tool.
 8. **Case perm-007 cannot catch a check of the link itself on Linux.** The case reads a config file with mode 0644 through a symlink and expects one warning. On Linux a symlink always has mode 0777, so a tool that checks the mode of the link and not of the target also sees a file that others can read, and gives the same one warning. On macOS a new symlink usually has mode 0755, so the same holds there. Until a later version settles this, a tool checks the target, as rule L1.3 says. A tool repo that wants to test this can add a test of its own with a private target behind the link, which must give no warning.
-9. **The rules for the two variable forms of aa-health-duckdb exist only in the cases.** Rule L2.2 says only that aa-health-duckdb keeps its `AHD_` names as well. Which form wins, when the notice `variable_forms_differ` prints, and that both forms with different values stop the run from 0.2.0 are in the cases forms-001 to forms-005 alone. Until a later version puts them in the rules, aa-health-duckdb follows those cases.
+9. **The rules for the two variable forms of aa-health-duckdb exist only in the cases.** Rule L2.2 says only that aa-health-duckdb keeps its `AHD_` names as well. Which form wins, when the notice `variable_forms_differ` prints, and that both forms with different values stop the run from 0.2.0 are in the cases forms-001 to forms-005 alone. Until a later version puts them in the rules, aa-health-duckdb follows those cases. cja-health-duckdb keeps its `CHD_` names under the same rules. The cases forms-001 to forms-005 name only aa-health-duckdb, so cja-health-duckdb tests these rules in its own tests.
 10. **A listed case can fail for a new reason without notice.** The adapter test of each tool treats a case that `known-differences.json` lists as passed when any check of the case fails. A listed case can therefore start to fail for a new reason, e.g., a crash, and the run still passes. This is a fault of the test design, not of a rule. Until a later version settles it, [`cases/README.md`](cases/README.md) advises how an adapter can check the reason.
 11. **No shared case tests the case of variable names.** Rule L2.2 says that the variable names are upper case, and the section on Level 3 names the notice `variable_name_case`. No shared case tests either of them yet. A new case could make a passing tool fail, so the case belongs in the next version. Until then, a tool tests the rule in its own tests.
 
@@ -226,6 +227,16 @@ A review of the first tool releases against version 1 found these faults. A fix 
 The version is in the file names. Version 1 was changed twice on 2026-11-29, before any tool had made a release against it. From the first release of a tool against version 1 on, a change that would make a passing tool fail gets a new version number, and the old files stay. A change that cannot make a passing tool fail can go into the files of the current version, and the list below names it with its date.
 
 ## Changes to version 1
+
+### 2026-12-17
+
+This change adds cja-health-duckdb to the tools that the standard covers. No case, no shape and no code changed.
+
+#### Changes that cannot make a tool fail
+
+- The list of tools at the top names cja-health-duckdb.
+- Rule L2.2 says that cja-health-duckdb keeps its `CHD_` names as well.
+- Known faults 3 and 9 name cja-health-duckdb where it acts as aa-health-duckdb does.
 
 ### 2026-12-02
 
