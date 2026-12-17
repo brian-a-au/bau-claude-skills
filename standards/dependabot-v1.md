@@ -5,12 +5,13 @@ This standard says how the Adobe tooling repositories handle the pull requests t
 - [cja_auto_sdr](https://github.com/brian-a-au/cja_auto_sdr)
 - [aa_auto_sdr](https://github.com/brian-a-au/aa_auto_sdr)
 - [aa-health-duckdb](https://github.com/brian-a-au/aa-health-duckdb)
+- [cja-health-duckdb](https://github.com/brian-a-au/cja-health-duckdb)
 - [cja-audit-log-monitor](https://github.com/brian-a-au/cja-audit-log-monitor)
 - [sdr-visualizer](https://github.com/brian-a-au/sdr-visualizer)
 - [sdr-grader](https://github.com/brian-a-au/sdr-grader)
 - [bau-claude-skills](https://github.com/brian-a-au/bau-claude-skills), this repository, with the exceptions listed under [Per repository](#per-repository)
 
-The first six repositories publish a package to PyPI. This standard calls them the PyPI repositories.
+The first seven repositories publish a package to PyPI. This standard calls them the PyPI repositories.
 
 The section [Per repository](#per-repository) says since when each repository meets the standard. It also lists the exceptions.
 
@@ -223,13 +224,14 @@ Every repository has these settings.
 
 ## Per repository
 
-Each repository meets version 1 since the date in this table. The pull requests in the table made the change. Before that date, each repository had its own Dependabot setup, and the release build of each PyPI repository installed development packages.
+Each repository meets version 1 since the date in this table. The pull requests in the table made the change. Before that date, each repository had its own Dependabot setup, and the release build of each PyPI repository installed development packages. cja-health-duckdb is the exception. It met version 1 from its first commit, so no pull request made the change.
 
 | Repository | Meets version 1 since | Pull requests |
 |---|---|---|
 | cja_auto_sdr | 2026-12-09 | [#294](https://github.com/brian-a-au/cja_auto_sdr/pull/294), [#295](https://github.com/brian-a-au/cja_auto_sdr/pull/295) |
 | aa_auto_sdr | 2026-12-09 | [#256](https://github.com/brian-a-au/aa_auto_sdr/pull/256), [#257](https://github.com/brian-a-au/aa_auto_sdr/pull/257), [#259](https://github.com/brian-a-au/aa_auto_sdr/pull/259) |
 | aa-health-duckdb | 2026-12-09 | [#76](https://github.com/brian-a-au/aa-health-duckdb/pull/76), [#77](https://github.com/brian-a-au/aa-health-duckdb/pull/77), [#78](https://github.com/brian-a-au/aa-health-duckdb/pull/78) |
+| cja-health-duckdb | 2026-12-16 | None. Its [first commit](https://github.com/brian-a-au/cja-health-duckdb/commit/7003657) has the setup. |
 | cja-audit-log-monitor | 2026-12-09 | [#59](https://github.com/brian-a-au/cja-audit-log-monitor/pull/59), [#60](https://github.com/brian-a-au/cja-audit-log-monitor/pull/60), [#61](https://github.com/brian-a-au/cja-audit-log-monitor/pull/61) |
 | sdr-visualizer | 2026-12-09 | [#179](https://github.com/brian-a-au/sdr-visualizer/pull/179), [#180](https://github.com/brian-a-au/sdr-visualizer/pull/180) |
 | sdr-grader | 2026-12-09 | [#222](https://github.com/brian-a-au/sdr-grader/pull/222), [#223](https://github.com/brian-a-au/sdr-grader/pull/223), [#226](https://github.com/brian-a-au/sdr-grader/pull/226) |
@@ -256,6 +258,7 @@ These exceptions stay in version 1:
 
 A change that lets more updates merge with no person gets a new version number. A change that only makes the standard stricter, or that only fixes the text, goes into version 1, and this section lists it with its date.
 
+- 2026-12-17. Added cja-health-duckdb to the repositories that the standard covers. It has no exception. This makes no update merge with no person.
 - 2026-12-09. Added the `httpx` ignore of cja-audit-log-monitor to the exceptions. This makes no update merge with no person.
 - 2026-12-09. Removed the list of settings that were still to change. Each repository now has every setting.
 - 2026-12-09. Replaced the list of changes in [Per repository](#per-repository) with the date since when each repository meets version 1. This changes only the text.

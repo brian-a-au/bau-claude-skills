@@ -5,11 +5,12 @@ This standard says how the Adobe tooling repos release a new version of their to
 - [cja_auto_sdr](https://github.com/brian-a-au/cja_auto_sdr)
 - [aa_auto_sdr](https://github.com/brian-a-au/aa_auto_sdr)
 - [aa-health-duckdb](https://github.com/brian-a-au/aa-health-duckdb)
+- [cja-health-duckdb](https://github.com/brian-a-au/cja-health-duckdb)
 - [cja-audit-log-monitor](https://github.com/brian-a-au/cja-audit-log-monitor)
 - [sdr-visualizer](https://github.com/brian-a-au/sdr-visualizer)
 - [sdr-grader](https://github.com/brian-a-au/sdr-grader)
 
-The standard describes what is true on the `main` branch of each repository on 2026-12-09. It is a reference to use during a release. Each repository's own release doc has the detail, and this standard links to it.
+The standard describes what is true on the `main` branch of each repository on 2026-12-09, and of cja-health-duckdb on 2026-12-17. It is a reference to use during a release. Each repository's own release doc has the detail, and this standard links to it.
 
 ## Words used here
 
@@ -17,14 +18,14 @@ The standard describes what is true on the `main` branch of each repository on 2
 - **Release tag.** A signed, annotated tag `vX.Y.Z` on the merge commit of the release pull request.
 - **Release workflow.** The file `.github/workflows/release.yml` of a repository. A pushed release tag starts it.
 - **Build job.** The job `build` of the release workflow. It builds the wheel and the source package and writes their hashes to `SHA256SUMS`. It installs no development package, so lint and the tests run in a job before it. After it, the job `check-dist` checks the built files.
-- **Upload job.** The job of the release workflow that uploads the files to PyPI. It is `publish` in five repositories and `publish-pypi` in sdr-grader.
-- **The owner.** The person who owns the six repositories. "The owner's account" is the owner's GitHub account. "The owner's signing key" is the key that signs a release tag.
+- **Upload job.** The job of the release workflow that uploads the files to PyPI. It is `publish` in six repositories and `publish-pypi` in sdr-grader.
+- **The owner.** The person who owns the seven repositories. "The owner's account" is the owner's GitHub account. "The owner's signing key" is the key that signs a release tag.
 
 ## Scope
 
 A release here is a version on PyPI and a GitHub release that come from one signed tag. The tag push starts the release workflow. The workflow builds the files that it uploads once. It then uploads them to PyPI and makes the GitHub release.
 
-This repository, bau-claude-skills, publishes nothing to PyPI. It holds the skills and the standards. The standard covers only the six tool repositories.
+This repository, bau-claude-skills, publishes nothing to PyPI. It holds the skills and the standards. The standard covers only the seven tool repositories.
 
 A change that does not change the installed package needs no release, e.g., a change to a workflow or to the docs. It merges to `main` with no new version and no tag. The release docs of cja_auto_sdr and aa_auto_sdr say so.
 
@@ -35,6 +36,7 @@ A change that does not change the installed package needs no release, e.g., a ch
 | cja_auto_sdr | `cja-auto-sdr` | [Latest](https://github.com/brian-a-au/cja_auto_sdr/releases/latest) | `release.yml`, 6 jobs | [`RELEASING.md`](https://github.com/brian-a-au/cja_auto_sdr/blob/main/RELEASING.md) | No | Dry run, version sync check, test count check |
 | aa_auto_sdr | `aa-auto-sdr` | [Latest](https://github.com/brian-a-au/aa_auto_sdr/releases/latest) | `release.yml`, 6 jobs | [`RELEASING.md`](https://github.com/brian-a-au/aa_auto_sdr/blob/main/RELEASING.md) | No | Dry run, version sync check, smoke test on each supported Python |
 | aa-health-duckdb | `aa-health-duckdb` | [Latest](https://github.com/brian-a-au/aa-health-duckdb/releases/latest) | `release.yml`, 6 jobs | [`docs/development.md`](https://github.com/brian-a-au/aa-health-duckdb/blob/main/docs/development.md#release-a-new-version) | No | Dry run, version sync check, a check of the data files in the wheel |
+| cja-health-duckdb | `cja-health-duckdb` | [Latest](https://github.com/brian-a-au/cja-health-duckdb/releases/latest) | `release.yml`, 6 jobs | [`docs/development.md`](https://github.com/brian-a-au/cja-health-duckdb/blob/main/docs/development.md#release-a-new-version) | No | Dry run, version sync check, a check of the data files in the wheel |
 | cja-audit-log-monitor | `cja-audit-log-monitor` | [Latest](https://github.com/brian-a-au/cja-audit-log-monitor/releases/latest) | `release.yml`, 6 jobs | [`docs/development.md`](https://github.com/brian-a-au/cja-audit-log-monitor/blob/main/docs/development.md#releases) | No | Change fragments, version sync check, local `scripts/ci.sh` |
 | sdr-visualizer | `sdr-visualizer` | [Latest](https://github.com/brian-a-au/sdr-visualizer/releases/latest) | `release.yml`, 7 jobs | [`docs/RELEASING.md`](https://github.com/brian-a-au/sdr-visualizer/blob/main/docs/RELEASING.md) | Yes | Release tiers, browser job, gate scripts |
 | sdr-grader | `sdr-grader` | [Latest](https://github.com/brian-a-au/sdr-grader/releases/latest) | `release.yml`, 13 jobs | [`docs/RELEASE_CHECKLIST.md`](https://github.com/brian-a-au/sdr-grader/blob/main/docs/RELEASE_CHECKLIST.md) | Yes | Release tiers, draft release first, its own recovery table |
@@ -56,7 +58,7 @@ The sdr-grader full tier is the one exception to rule 3. For a full tier release
 
 ### Nothing is uploaded unless the build ended with success
 
-The upload is its own job. The upload job lists the build job and `check-dist` in `needs`. GitHub starts a job only when every job that it needs ended with success. So when a gate fails, its job fails, and GitHub never starts the upload job. In five repositories, no job on the path to the upload uses `continue-on-error`. No such job has a condition that lets it run after a failure, e.g., `always()`. sdr-grader works in another way, as the end of this section says.
+The upload is its own job. The upload job lists the build job and `check-dist` in `needs`. GitHub starts a job only when every job that it needs ended with success. So when a gate fails, its job fails, and GitHub never starts the upload job. In six repositories, no job on the path to the upload uses `continue-on-error`. No such job has a condition that lets it run after a failure, e.g., `always()`. sdr-grader works in another way, as the end of this section says.
 
 The upload job does not build again. It fetches the files that the build job made and `check-dist` checked, and it uploads those files. It first checks them against the build job's `SHA256SUMS`. In sdr-grader it does so only in the first attempt of a run, as the end of this section says. A test in each repository pins the jobs that the upload job waits for, as the table below says.
 
@@ -64,6 +66,7 @@ A test also pins that the upload job does not build, in these repositories.
 
 - cja_auto_sdr
 - aa-health-duckdb
+- cja-health-duckdb
 - cja-audit-log-monitor
 - sdr-grader
 
@@ -74,6 +77,7 @@ In aa_auto_sdr and sdr-visualizer, the test or the policy script checks that the
 | cja_auto_sdr | `build` and `check-dist` | `tests/test_release_workflow.py`, e.g., `test_the_upload_needs_every_gate_and_cannot_skip_one` and `test_only_build_builds_and_later_jobs_use_its_files` |
 | aa_auto_sdr | `build` and `check-dist` | `tests/meta/test_release_workflow.py`, e.g., `test_publish_needs_the_build_and_check_dist_jobs` and `test_every_release_check_still_runs_before_publish` |
 | aa-health-duckdb | `build` and `check-dist` | `tests/test_packaging.py`, e.g., `test_the_upload_needs_every_gate_and_runs_only_when_they_pass` |
+| cja-health-duckdb | `build` and `check-dist` | `tests/test_packaging.py`, e.g., `test_the_upload_needs_every_gate_and_runs_only_when_they_pass` |
 | cja-audit-log-monitor | `ci`, `build` and `check-dist` | `tests/test_release_workflow.py`, e.g., `test_the_upload_job_waits_for_every_gate` and `test_the_built_files_are_the_uploaded_files` |
 | sdr-visualizer | `browser-perf`, `gates`, `build` and `check-dist` | `scripts/check_workflow_policy.py`, which `tests/test_workflow_policy.py` tests, e.g., `test_publish_needs_every_gate_job` |
 | sdr-grader | `build`, `check-dist`, `draft-github`, `install-smoke`, `plugin-smoke` and `verify-prepublication` | `tests/test_workflow_security.py`, e.g., `test_release_check_dist_runs_the_checks_after_the_build_and_gates_publication` |
@@ -89,11 +93,12 @@ sdr-grader works in another way. Its upload job `publish-pypi` lists six jobs in
 | Unattended runs | Never publish, e.g., a scheduled job or CI. |
 | Anyone else | Cannot create a `v*` tag, because a tag ruleset stops them. |
 
-Five repositories state the agent rule, in these files.
+Six repositories state the agent rule, in these files.
 
 - cja_auto_sdr, in `RELEASING.md` and `AGENTS.md`
 - aa_auto_sdr, in `AGENTS.md` and `CLAUDE.md`
 - aa-health-duckdb, in `docs/development.md`
+- cja-health-duckdb, in `docs/development.md`
 - cja-audit-log-monitor, in `docs/development.md`
 - sdr-visualizer, in `docs/RELEASING.md` and `AGENTS.md`
 
@@ -101,12 +106,12 @@ The sdr-grader checklist says that the owner, or a helper on the owner's go, pus
 
 ## The release steps
 
-These steps are the common path in the six repositories. Each repository's release doc adds its own steps, e.g., a record. Steps 2 and 3 differ per repository, as they say.
+These steps are the common path in the seven repositories. Each repository's release doc adds its own steps, e.g., a record. Steps 2 and 3 differ per repository, as they say.
 
 1. **Open the release pull request.** It sets the new version in the version files and adds the changelog section. The section of each repository below names its files.
 2. **Merge it and wait for the checks on `main`.** `main` is protected, so the required checks must pass first. Use the merge method that the repository's release doc gives.
 3. **Optional dry run.** Where the repository has one, choose "Run workflow" on the `release` workflow, or run `gh workflow run release.yml --ref main`. A dry run runs every job before the upload and uploads nothing.
-   - It runs `checks`, `build` and `check-dist` in these repositories: cja_auto_sdr, aa_auto_sdr, aa-health-duckdb.
+   - It runs `checks`, `build` and `check-dist` in these repositories: cja_auto_sdr, aa_auto_sdr, aa-health-duckdb, cja-health-duckdb.
    - In sdr-visualizer it runs `browser-perf`, `gates`, `build` and `check-dist`.
    - cja-audit-log-monitor has no dry run. In sdr-grader, "Run workflow" starts a test harness, not a dry run of a release.
 4. **Get the go.** The owner gives the go for the version and the merge commit, by its hash.
@@ -127,7 +132,7 @@ These steps are the common path in the six repositories. Each repository's relea
    ```
 
 9. **Check after publication.** Check that PyPI shows the version, e.g., on `https://pypi.org/project/<package>/`. Check that `gh release view vX.Y.Z` shows the files.
-10. **Write the record.** sdr-visualizer and sdr-grader ask for a record of each release. The other four repositories ask for none.
+10. **Write the record.** sdr-visualizer and sdr-grader ask for a record of each release. The other five repositories ask for none.
 
 ## The gates before the upload
 
@@ -145,38 +150,39 @@ Nothing is uploaded unless the build ended with success. The upload is its own j
 
 The table shows which repository has which gate. A mark means that the gate is in that repository's `release.yml`.
 
-| Gate | cja_auto_sdr | aa_auto_sdr | aa-health-duckdb | cja-audit-log-monitor | sdr-visualizer | sdr-grader |
-|---|---|---|---|---|---|---|
-| Tag is signed and annotated, and GitHub verifies it | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Tag points to the commit of the run | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Commit is on `main` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Tag matches the package version | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Changelog has a section for the version | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Lint | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Tests | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| The uploaded files come from one build | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Smoke test of the installed wheel | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| README links in the package work on PyPI | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Version files agree | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Upload job checks the files against `SHA256SUMS` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Gate | cja_auto_sdr | aa_auto_sdr | aa-health-duckdb | cja-health-duckdb | cja-audit-log-monitor | sdr-visualizer | sdr-grader |
+|---|---|---|---|---|---|---|---|
+| Tag is signed and annotated, and GitHub verifies it | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Tag points to the commit of the run | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Commit is on `main` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Tag matches the package version | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Changelog has a section for the version | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Lint | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Tests | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| The uploaded files come from one build | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Smoke test of the installed wheel | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| README links in the package work on PyPI | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Version files agree | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Upload job checks the files against `SHA256SUMS` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 
 Some gates work in their own way in some repositories.
 
 - In cja_auto_sdr, `scripts/check_pypi_readme_links.py` checks the README links. It reads the README with `markdown-it-py`. `checks` runs it on `README.md`, and `check-dist` runs it on the built packages. A test in `tests/test_check_pypi_readme_links.py` checks `README.md` with it too.
 - In aa_auto_sdr, `scripts/check_distribution_readme_links.py` checks the README links in the built packages. It reads the README with `markdown-it-py`. It runs in `check-dist`. The job `gate` of `release-gate.yml` runs it for each pull request too, with the dev group.
-- In aa-health-duckdb, a step of `check-dist` checks the README links in the built wheel. The step has no script of its own.
+- In aa-health-duckdb and cja-health-duckdb, a step of `check-dist` checks the README links in the built wheel. The step has no script of its own.
 - In cja-audit-log-monitor, lint and the tests run in the job `ci`, which calls `ci.yml`. The build job stops when the repository is private, because `ci.yml` then skips its jobs.
 - In cja-audit-log-monitor, `scripts/check_version_sync.py` checks that the version files agree. `scripts/check_pypi_readme_links.py` checks the README links in the built packages. The first runs in `build`, before the build, and the second runs in `check-dist`. The job `ci` and `scripts/ci.sh` run both too.
 - In sdr-visualizer, the browser tests and the performance gates run in the job `browser-perf`. `scripts/release_gates.py` checks the tag and the changelog. Its command `versions` checks that the version files agree, and the `version-sync` check of each pull request runs it too. Its command `readme-links` checks the README links in the built packages, and the `lint` check of each pull request runs it too.
 - In sdr-grader, `scripts/check_version_sync.py --tag` checks that the tag matches the version. It also checks the dated changelog heading. `scripts/verify_published_readme.py` checks the README links in `verify-prepublication`, before the upload. It checks the description on PyPI again after the upload. The smoke test installs the wheel and the source package on four Python versions. `check-dist` writes `release-artifacts.json`, which lists the built files and their provenance. The upload job checks the files against the build job's `SHA256SUMS`. In a later attempt of a run, `build` does not run, so the upload job checks the files only by their attestations.
-- In aa-health-duckdb, `scripts/check_version_sync.py` checks that the version files agree. The lint workflow runs it for each pull request too.
+- In aa-health-duckdb and cja-health-duckdb, `scripts/check_version_sync.py` checks that the version files agree. The lint workflow runs it for each pull request too.
 - In aa-health-duckdb, the smoke test reads the version of the installed package with Python. It does not run `ahd --version`, which came with 0.1.25.
+- In cja-health-duckdb, the smoke test also reads the version of the installed package with Python. It runs `chd --help`, and it does not run `chd --version`.
 
 ## The GitHub tag and the GitHub release
 
 ### The two tag rulesets
 
-Each of the six repositories has these two rulesets. Both cover the tags `refs/tags/v*` and are active.
+Each of the seven repositories has these two rulesets. Both cover the tags `refs/tags/v*` and are active.
 
 | Ruleset | What it forbids | Who may bypass it |
 |---|---|---|
@@ -192,6 +198,7 @@ These release docs name both rulesets.
 - cja_auto_sdr, `RELEASING.md`
 - aa_auto_sdr, `RELEASING.md`
 - aa-health-duckdb, `docs/development.md`
+- cja-health-duckdb, `docs/development.md`
 - cja-audit-log-monitor, `docs/development.md`
 - sdr-visualizer, `docs/RELEASING.md`
 - sdr-grader, `docs/RELEASE_CHECKLIST.md`, in "Hosted controls"
@@ -205,6 +212,7 @@ The workflow makes the GitHub release. Nobody makes a release by hand, and nobod
 | cja_auto_sdr | `github-release`, after the upload | `softprops/action-gh-release` | The `CHANGELOG.md` section | Wheel, source package, `SHA256SUMS` |
 | aa_auto_sdr | `github-release`, after the upload | `softprops/action-gh-release` | The `CHANGELOG.md` section | Wheel, source package, `SHA256SUMS` |
 | aa-health-duckdb | `github-release`, after the upload | `softprops/action-gh-release` | The `CHANGELOG.md` section and an install line | Wheel, source package, `SHA256SUMS` |
+| cja-health-duckdb | `github-release`, after the upload | `softprops/action-gh-release` | The `CHANGELOG.md` section and an install line | Wheel, source package, `SHA256SUMS` |
 | cja-audit-log-monitor | `github-release`, after the upload | `gh release create` | The text "See CHANGELOG.md for details." | Wheel, source package, `SHA256SUMS` |
 | sdr-visualizer | `github-release`, after the upload | `softprops/action-gh-release` | Notes that GitHub writes | Wheel, source package, `SHA256SUMS` |
 | sdr-grader | `draft-github` before the upload, `publish-github` after it | A draft release, published later with `gh release edit` | Notes that GitHub writes | Wheel, source package, `release-artifacts.json` |
@@ -215,15 +223,15 @@ sdr-grader makes a draft release right after `check-dist`, before the smoke jobs
 
 ## The PyPI release
 
-- **Trusted publishing.** Each workflow uploads with PyPI trusted publishing. GitHub gives the upload job a short-lived token that PyPI checks. No PyPI token is stored in any repository or in the Actions secrets. In five repositories, only the upload job gets the `id-token: write` permission. In sdr-grader, `build` also gets it, to make the build attestations.
+- **Trusted publishing.** Each workflow uploads with PyPI trusted publishing. GitHub gives the upload job a short-lived token that PyPI checks. No PyPI token is stored in any repository or in the Actions secrets. In six repositories, only the upload job gets the `id-token: write` permission. In sdr-grader, `build` also gets it, to make the build attestations.
 - **The `pypi` environment.** The upload job runs in the `pypi` environment. The environment allows only tags that match `v*.*.*`. It has no required reviewer, so nothing waits for a person.
 - **The registered names.** PyPI trusts one publisher for each project. The publisher names the repository. It also names the workflow file `release.yml` and the environment `pypi`. Never rename the workflow file or the environment, or PyPI refuses the upload.
 - **Attestations.** PyPI keeps a publish attestation for each file that trusted publishing uploads. It is the provenance of the file, and it names the repository and the workflow. sdr-grader also makes GitHub build attestations for its files, in `build` and again after the upload.
 - **The upload action.** Every workflow uploads with `pypa/gh-action-pypi-publish`, pinned to a commit.
 
-These answers of the public GitHub API confirm the environments on 2026-12-01.
+These answers of the public GitHub API confirm the environments on 2026-12-01, and for cja-health-duckdb on 2026-12-17.
 
-- Each of the six repositories has a `pypi` environment with the tag rule `v*.*.*` and no required reviewer.
+- Each of the seven repositories has a `pypi` environment with the tag rule `v*.*.*` and no required reviewer.
 - sdr-grader also has a `github-release` environment with the tag rule `v*.*.*` and no required reviewer.
 
 On a run started by hand, the sdr-grader jobs `publish-pypi` and `publish-github` run in the environment `release-verifier-harness`. That run publishes nothing.
@@ -232,20 +240,20 @@ On a run started by hand, the sdr-grader jobs `publish-pypi` and `publish-github
 
 The jobs after the upload check what was published. They compare the public files with the files that the build job made.
 
-| Check | cja_auto_sdr | aa_auto_sdr | aa-health-duckdb | cja-audit-log-monitor | sdr-visualizer | sdr-grader |
-|---|---|---|---|---|---|---|
-| Job | `verify-release` | `verify-release` | `verify` | `verify` | `verify-publication` | `verify-pypi-publication`, `verify-public`, `verify-completion` |
-| PyPI digests equal the built files | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| GitHub release assets equal the built files | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Provenance for each file | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Time limit on every wait | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| A wrong digest fails at once | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| A file on PyPI that was not built fails at once | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Check | cja_auto_sdr | aa_auto_sdr | aa-health-duckdb | cja-health-duckdb | cja-audit-log-monitor | sdr-visualizer | sdr-grader |
+|---|---|---|---|---|---|---|---|
+| Job | `verify-release` | `verify-release` | `verify` | `verify` | `verify` | `verify-publication` | `verify-pypi-publication`, `verify-public`, `verify-completion` |
+| PyPI digests equal the built files | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| GitHub release assets equal the built files | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Provenance for each file | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Time limit on every wait | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| A wrong digest fails at once | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| A file on PyPI that was not built fails at once | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 
 PyPI and GitHub can take some minutes to show a new version. So each check tries again a bounded number of times, and the job's time limit is above the sum of its waits. A wrong digest, or a file on PyPI that was not built, is a real mismatch. Every workflow fails on a real mismatch in the end. The PyPI wait loop of each workflow sets how soon.
 
 - cja_auto_sdr waits only while PyPI does not list every built file, for at most 20 tries. It fails at once on both kinds of mismatch.
-- aa_auto_sdr and aa-health-duckdb wait until PyPI lists every built file. They then compare names and digests, so both kinds of mismatch fail at once at that point.
+- aa_auto_sdr, aa-health-duckdb and cja-health-duckdb wait until PyPI lists every built file. They then compare names and digests, so both kinds of mismatch fail at once at that point.
 - cja-audit-log-monitor waits only while PyPI does not list every built file, for at most 10 tries. It fails at once on both kinds of mismatch.
 - sdr-visualizer fails at once on a file that was not built. It fails at once on a wrong digest after PyPI lists every built file.
 - sdr-grader waits only while PyPI has no page for the version, or answers with a passing fault, e.g., HTTP 503. It then fails at once on both kinds of mismatch.
@@ -254,7 +262,7 @@ The provenance checks differ in what they ask.
 
 - cja_auto_sdr and cja-audit-log-monitor check that PyPI has a provenance for each file.
 - aa_auto_sdr checks that the provenance names the repository and `release.yml`.
-- aa-health-duckdb checks that an attestation names each file with its built digest.
+- aa-health-duckdb and cja-health-duckdb check that an attestation names each file with its built digest.
 - sdr-visualizer checks that the provenance names the repository and `release.yml`. It also checks that the provenance names the tag and the commit.
 - sdr-grader checks its attestations with `gh attestation verify` before it uses the files. It also installs the public release and compares its output with the output of the built files.
 
@@ -313,6 +321,7 @@ In a complete rerun, `build` does not run again. `recover` takes the files from 
 | cja_auto_sdr | No | `RELEASING.md` |
 | aa_auto_sdr | No | `RELEASING.md` |
 | aa-health-duckdb | No. Its release 0.1.25 needed no recovery. | `docs/development.md` |
+| cja-health-duckdb | No. Its release 0.1.0 needed no recovery. | `docs/development.md` |
 | cja-audit-log-monitor | No | `docs/development.md` |
 | sdr-visualizer | No | `docs/RELEASING.md` |
 | sdr-grader | Yes, in the runs of 1.8.0 and 1.8.1 | `docs/RELEASE_CHECKLIST.md`, `docs/releases/1.8.2-readiness.md` |
@@ -362,6 +371,22 @@ In a complete rerun, `build` does not run again. `recover` takes the files from 
   - Lint also runs `mypy`. The tests have a coverage gate of 95%.
   - `scripts/check_wheel.py` runs the installed wheel on made-up data, so a missing data file stops the release.
   - `ahd --version` came with 0.1.25. The smoke test does not run it.
+
+### cja-health-duckdb
+
+- **PyPI package.** `cja-health-duckdb`
+- **Command.** `chd`
+- **Release workflow.** `release.yml`. Its jobs run in this order: `checks` → `build` → `check-dist` → `publish` → `github-release` → `verify`.
+- **Release doc.** [`docs/development.md`](https://github.com/brian-a-au/cja-health-duckdb/blob/main/docs/development.md#release-a-new-version), section "Release a new version"
+- **Version files.** `version` in `pyproject.toml` holds the version. `uv.lock` and `tool_version` in `known-differences.json` repeat it, and `scripts/check_version_sync.py` checks that they agree. The release pull request also puts the new tag in the download links of `docs/email-alerts.md` and `docs/slack-alerts.md`, and tests check it.
+- **Changelog.** A heading per version, e.g., `## 0.1.0 (2026-12-17)`.
+- **Release assets.** Wheel, source package, `SHA256SUMS`
+- **Own additions.**
+  - A dry run with "Run workflow". It runs `checks`, `build` and `check-dist`.
+  - `scripts/check_version_sync.py` runs in `checks`, before the build, also on a dry run.
+  - Lint also runs `mypy`. The tests have a coverage gate of 95%.
+  - `scripts/check_wheel.py` runs the installed wheel on made-up data, so a missing data file stops the release.
+  - The smoke test runs `chd --help` and reads the version of the installed package with Python. It does not run `chd --version`.
 
 ### cja-audit-log-monitor
 
@@ -443,6 +468,10 @@ In a complete rerun, `build` does not run again. `recover` takes the files from 
 The version is in the file name. A change that a repository must act on, e.g., a new gate, gets a new version number, and the old file stays. A change that asks nothing new of a repository, e.g., a fix to a fact, can go into this file. The list below then names it with its date.
 
 ## Changes to version 1
+
+### 2026-12-17
+
+- The standard covers cja-health-duckdb, which made its first release, 0.1.0, on 2026-12-17. Its release workflow has the same six jobs and the same gates as the release workflow of aa-health-duckdb. The summary, the tables, the lists of repositories and a new section under [Per repository](#per-repository) name it. This asks nothing new of the other repositories.
 
 ### 2026-12-09
 

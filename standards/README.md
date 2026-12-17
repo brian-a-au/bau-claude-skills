@@ -8,7 +8,7 @@ This folder holds the standards that the Adobe tooling repos share. It has three
 
 ## Adobe credentials standard, version 1
 
-The standard says how a tool finds, checks, shows and protects an Adobe OAuth Server-to-Server credential. A credential is the four fields `org_id`, `client_id`, `secret` and `scopes`. The standard covers six tools: `aa_auto_sdr`, `aa-health-duckdb`, `cja_auto_sdr`, `cja-audit-log-monitor`, `sdr-visualizer` and `sdr-grader`.
+The standard says how a tool finds, checks, shows and protects an Adobe OAuth Server-to-Server credential. A credential is the four fields `org_id`, `client_id`, `secret` and `scopes`. The standard covers seven tools: `aa_auto_sdr`, `aa-health-duckdb`, `cja_auto_sdr`, `cja-health-duckdb`, `cja-audit-log-monitor`, `sdr-visualizer` and `sdr-grader`.
 
 The rules have three levels. The levels are ordered by how much a rule can change for a person who already uses a tool.
 
@@ -30,7 +30,7 @@ Version 1 comes with 89 shared test cases. Each tool runs the cases that apply t
 
 ## Release standard, version 1
 
-The standard says how the six tool repos release a new version. A release is a version on PyPI and a GitHub release, both made from one signed tag. The owner gives the go for the exact merge commit. The tag push then publishes with no approval step. The release workflow of each repo checks the tag and the built files before the upload. It checks PyPI and the GitHub release after the upload.
+The standard says how the seven tool repos release a new version. A release is a version on PyPI and a GitHub release, both made from one signed tag. The owner gives the go for the exact merge commit. The tag push then publishes with no approval step. The release workflow of each repo checks the tag and the built files before the upload. It checks PyPI and the GitHub release after the upload.
 
 The standard describes each repo as it is today. It holds these parts.
 
@@ -43,9 +43,9 @@ Each repo's own release doc has the detail.
 
 ## Dependabot standard, version 1
 
-The standard says how the seven repos handle the pull requests that Dependabot opens. It sets one schedule, one set of groups and a wait after each release. An update of a short list of trusted development tools merges with no person when a shared review script allows it and every required check passes. The owner merges every other update, e.g., an update of a runtime dependency or a GitHub Action. Security updates have a time limit by severity. The release workflow builds each package in a job that installs no development package.
+The standard says how the eight repos handle the pull requests that Dependabot opens. It sets one schedule, one set of groups and a wait after each release. An update of a short list of trusted development tools merges with no person when a shared review script allows it and every required check passes. The owner merges every other update, e.g., an update of a runtime dependency or a GitHub Action. Security updates have a time limit by severity. The release workflow builds each package in a job that installs no development package.
 
-Every repo meets the standard since 2026-12-09. Its section "Per repository" lists the exceptions.
+Every repo meets the standard, the first seven since 2026-12-09 and cja-health-duckdb since its start on 2026-12-16. Its section "Per repository" lists the exceptions.
 
 ## Files
 
