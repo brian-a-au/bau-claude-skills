@@ -459,9 +459,10 @@ In a complete rerun, `build` does not run again. `recover` takes the files from 
 
 ## Known limits
 
-- Each repository changed its release workflow on 2026-12-01. The first release of a repository after that date is the first real run of its new gates, its new checks after the upload and the upload with no approval step. The run of that release shows how they went.
+- The first six repositories changed their release workflow on 2026-12-01. The first release of each of them after that date is the first real run of its new gates, its new checks after the upload and the upload with no approval step. The run of that release shows how they went. cja-health-duckdb had this workflow from the start, and its first release, 0.1.0, was the first real run of it.
 - In sdr-grader, the draft-first order and the README link check first ran in a real release in 1.8.2. The signed tag gate, `scripts/retry_gh.py` and the release with no approval step first ran in a real release in 1.9.0.
 - The smoke test of aa-health-duckdb reads the version of the installed package with Python. It does not run `ahd --version`, although 0.1.25 has that command.
+- The smoke test of cja-health-duckdb also reads the version with Python. It does not run `chd --version`, although 0.1.0 has that command.
 
 ## Versions of this standard
 
@@ -471,7 +472,7 @@ The version is in the file name. A change that a repository must act on, e.g., a
 
 ### 2026-12-17
 
-- The standard covers cja-health-duckdb, which made its first release, 0.1.0, on 2026-12-17. Its release workflow has the same six jobs and the same gates as the release workflow of aa-health-duckdb. The summary, the tables, the lists of repositories and a new section under [Per repository](#per-repository) name it. This asks nothing new of the other repositories.
+- The standard covers cja-health-duckdb, which made its first release, 0.1.0, on 2026-12-17. Its release workflow has the same six jobs and the same gates as the release workflow of aa-health-duckdb. The summary, the tables, the lists of repositories and a new section under [Per repository](#per-repository) name it. The known limits say that its first release was the first real run of its workflow. This asks nothing new of the other repositories.
 
 ### 2026-12-09
 
