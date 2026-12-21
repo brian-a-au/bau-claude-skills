@@ -138,7 +138,7 @@ def _protected_packages(root: dict[str, Any], packages: dict[str, list[dict[str,
     for optional in root.get("optional-dependencies", {}).values():
         dependencies.extend(optional)
     for group, members in root.get("dev-dependencies", {}).items():
-        if group != "dev":
+        if normalize(group) != "dev":
             dependencies.extend(members)
     pending = [normalize(dependency["name"]) for dependency in dependencies]
     visited: set[str] = set()
@@ -191,7 +191,12 @@ def review_locks(before: dict[str, Any], after: dict[str, Any], policy: Policy) 
     changed = sorted(name for name in old if old[name] != new[name])
     if not changed or not set(changed) <= trusted:
         return False, "Changes are outside the list of trusted tools"
-    dev = {normalize(item["name"]) for item in root.get("dev-dependencies", {}).get("dev", [])}
+    dev = {
+        normalize(item["name"])
+        for group, members in root.get("dev-dependencies", {}).items()
+        if normalize(group) == "dev"
+        for item in members
+    }
     protected = _protected_packages(root, old)
     updates = []
     for name in changed:

@@ -21,7 +21,7 @@ The section [Per repository](#per-repository) says since when each repository me
 - **Update.** One Dependabot pull request. It can change one package or a group of packages.
 - **Version update.** An update that Dependabot opens on its weekly schedule.
 - **Security update.** An update that Dependabot opens because of a Dependabot alert for a known vulnerability.
-- **Development dependency.** A package that the repository uses only to test, lint or build, e.g., `pytest`. A package that a user gets when they install the tool from PyPI, directly or through another package, is not a development dependency, even if the repository also uses it to test.
+- **Development dependency.** A package in the dependency group `dev` that the repository uses only to test or lint, e.g., `pytest`. A package that the release build installs, e.g., from a `build` group, is not a development dependency in this sense. A package that a user gets when they install the tool from PyPI, directly or through another package, is not a development dependency, even if the repository also uses it to test.
 - **Runtime dependency.** Any package that a user gets when they install the tool from PyPI.
 - **Trusted tool.** A development dependency that the repository names in the list it passes to the review script. Only a trusted tool can merge with no person.
 - **Review script.** The script that the `dependabot-policy` check runs. It decides whether an update may merge with no person.
@@ -258,7 +258,7 @@ These exceptions stay in version 1:
 
 A change that lets more updates merge with no person gets a new version number. A change that only makes the standard stricter, or that only fixes the text, goes into version 1, and this section lists it with its date.
 
-- 2026-12-20. The review script now also follows every path from each dependency group other than `dev`, e.g., `build`, and refuses a trusted tool on such a path. Before, it followed only the runtime dependencies and the optional extras, so a trusted tool that the `build` group also needed could have merged with no person. No trusted tool was in a `build` group, so no update merged this way. This makes the standard stricter.
+- 2026-12-20. The review script now also follows every path from each dependency group other than `dev`, e.g., `build`, and refuses a trusted tool on such a path. Before, it followed only the runtime dependencies and the optional extras, so a trusted tool that the `build` group also needed could have merged with no person. No trusted tool was on a path from a group other than `dev` in any repository, so no update merged this way. The script also compares group names in the normal form that PyPI uses, so `Dev` counts as `dev`. This makes the standard stricter.
 - 2026-12-17. Added cja-health-duckdb to the repositories that the standard covers. It has no exception. This makes no update merge with no person.
 - 2026-12-09. Added the `httpx` ignore of cja-audit-log-monitor to the exceptions. This makes no update merge with no person.
 - 2026-12-09. Removed the list of settings that were still to change. Each repository now has every setting.
