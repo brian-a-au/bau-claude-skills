@@ -132,7 +132,7 @@ The script allows a merge with no person only when all of these hold:
 - Dependabot opened the pull request from a `dependabot/uv/` branch of the same repository, against `main`.
 - Dependabot made every commit on the branch. The script reads all commits of the pull request from the GitHub API. For each commit, the author is the account `dependabot[bot]`, checked by its account ID, the committer is GitHub, the signature is verified, and the commit has one parent. A commit from any other account, or a merge commit, means that a person must review the update. A `@dependabot rebase` keeps these rules true, because Dependabot makes new commits.
 - The pull request changes only `uv.lock`.
-- Every package that changes is a trusted tool and a direct development dependency. The script follows every path from the runtime dependencies and from every optional extra. A package on any such path is not allowed.
+- Every package that changes is a trusted tool and a direct development dependency. The script follows every path from the runtime dependencies, from every optional extra and from every dependency group other than `dev`, e.g., the `build` group that the release build installs. A package on any such path is not allowed.
 - Every version moves forward within the same major version. A prerelease, a postrelease, a version that moves back, and a version in another form are not allowed.
 - No other package changes, and no new package is added.
 - The lockfile format `revision` does not change.
@@ -258,6 +258,7 @@ These exceptions stay in version 1:
 
 A change that lets more updates merge with no person gets a new version number. A change that only makes the standard stricter, or that only fixes the text, goes into version 1, and this section lists it with its date.
 
+- 2026-12-20. The review script now also follows every path from each dependency group other than `dev`, e.g., `build`, and refuses a trusted tool on such a path. Before, it followed only the runtime dependencies and the optional extras, so a trusted tool that the `build` group also needed could have merged with no person. No trusted tool was in a `build` group, so no update merged this way. This makes the standard stricter.
 - 2026-12-17. Added cja-health-duckdb to the repositories that the standard covers. It has no exception. This makes no update merge with no person.
 - 2026-12-09. Added the `httpx` ignore of cja-audit-log-monitor to the exceptions. This makes no update merge with no person.
 - 2026-12-09. Removed the list of settings that were still to change. Each repository now has every setting.
