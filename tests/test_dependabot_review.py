@@ -206,6 +206,47 @@ class LockReviewTest(unittest.TestCase):
                         sdk["optional-dependencies"] = {"extra": [{"name": "ruff"}]}
                 self.assertFalse(review.review_locks(before, after, POLICY)[0])
 
+    def test_trusted_tool_on_another_dependency_group_path_needs_manual_merge(self) -> None:
+        for path in ["direct", "transitive", "optional", "other-group", "one-resolution"]:
+            with self.subTest(path=path):
+                before, after = make_locks()
+                for lock in (before, after):
+                    root = lock["package"][0]
+                    if path == "direct":
+                        root["dev-dependencies"]["build"] = [{"name": "Ruff"}]
+                    elif path == "other-group":
+                        root["dev-dependencies"]["readme-check"] = [{"name": "ruff"}]
+                    elif path == "one-resolution":
+                        # Only one of two platform resolutions needs the tool.
+                        root["dev-dependencies"]["build"] = [{"name": "hatchling"}]
+                        lock["package"].append(package("hatchling", "1.33.0"))
+                        alternate = package("hatchling", "1.32.0")
+                        alternate["dependencies"] = [{"name": "ruff"}]
+                        lock["package"].append(alternate)
+                    else:
+                        root["dev-dependencies"]["build"] = [{"name": "hatchling"}]
+                        backend = package("hatchling", "1.33.0")
+                        if path == "optional":
+                            backend["optional-dependencies"] = {"extra": [{"name": "ruff"}]}
+                        else:
+                            backend["dependencies"] = [{"name": "ruff"}]
+                        lock["package"].append(backend)
+                eligible, reason = review.review_locks(before, after, POLICY)
+                self.assertFalse(eligible)
+                self.assertIn("not exclusively a direct development dependency", reason)
+
+    def test_dev_group_name_is_normalized(self) -> None:
+        for lock in (self.before, self.after):
+            root = lock["package"][0]
+            root["dev-dependencies"] = {"Dev": root["dev-dependencies"]["dev"]}
+        self.assertTrue(review.review_locks(self.before, self.after, POLICY)[0])
+
+    def test_unrelated_build_group_allows_dev_update(self) -> None:
+        for lock in (self.before, self.after):
+            lock["package"][0]["dev-dependencies"]["build"] = [{"name": "hatchling"}]
+            lock["package"].append(package("hatchling", "1.33.0"))
+        self.assertTrue(review.review_locks(self.before, self.after, POLICY)[0])
+
     def test_trusted_tool_missing_from_dev_group_needs_manual_merge(self) -> None:
         for lock in (self.before, self.after):
             lock["package"][0]["dev-dependencies"] = {"dev": []}
