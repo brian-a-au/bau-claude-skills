@@ -1,6 +1,6 @@
 # aa-auto-sdr reference
 
-Full flag matrix for the `aa_auto_sdr` CLI. Verified 2026-09-22. The credential parts were checked against 1.27.0 on 2026-12-08. The command is `aa_auto_sdr`; the PyPI package is `aa-auto-sdr`. Read-only, Adobe Analytics 2.0 API only, Python 3.11+.
+Full flag matrix for the `aa_auto_sdr` CLI. Verified 2026-09-22. The credential parts were checked against 1.27.0 on 2026-12-08. The flags, formats and exit codes were checked against 1.29.2 on 2026-12-29. The command is `aa_auto_sdr`; the PyPI package is `aa-auto-sdr`. Read-only, Adobe Analytics 2.0 API only, Python 3.11+.
 
 ## Install
 
@@ -58,7 +58,7 @@ aa_auto_sdr <RSID> --dry-run           # preview paths, no write
 aa_auto_sdr <RSID> --open
 ```
 
-Name matching: `--name-match fuzzy|exact` (default exact). A name matching N suites generates N SDRs.
+Name matching: `--name-match exact|insensitive|fuzzy` (default `insensitive`, which needs the whole name but ignores upper and lower case). A name matching N suites generates N SDRs.
 
 ## Batch and sampling
 
@@ -71,13 +71,14 @@ aa_auto_sdr --batch prod.us prod.eu dev.us --sample 2 --sample-stratified
 
 ## Formats
 
-`--format json|csv|html|markdown|excel|all`. Aliases: `reports` (Excel+MD), `data` (CSV+JSON), `ci` (JSON+MD).
+`--format json|csv|html|markdown|excel|notion|ossie|all`. Aliases: `reports` (Excel+MD), `data` (CSV+JSON), `ci` (JSON+MD). `ossie` writes an Apache Ossie semantic model (`<RSID>.ossie.json`) and a portability report (`<RSID>.ossie.portability.json`). It is not part of `all` or of an alias.
 
 ```bash
 aa_auto_sdr <RSID> --format json --output -  | jq '.report_suite'   # pipe
 aa_auto_sdr <RSID> --template ~/aa_en_BRD_SDR_template.xlsx         # Adobe template
 aa_auto_sdr <RSID> --format notion            # Notion publish
 aa_auto_sdr --notion-create-database          # one-command registry
+aa_auto_sdr --render-from ./reports/<RSID>.json --format excel   # another format from a saved file, no call to Adobe
 ```
 
 Adobe template download: `https://cdn.experienceleague.adobe.com/assets/Adobe-Enterprise-Docs/analytics-learn.en/main/help/implementation/implementation-basics/assets/aa_en_BRD_SDR_template.xlsx`
@@ -105,11 +106,11 @@ List modifiers: `--filter PATTERN`, `--exclude PATTERN`, `--sort name|id`, `--li
 ```bash
 aa_auto_sdr <RSID> --snapshot
 aa_auto_sdr <RSID> --auto-snapshot [--keep-last 10 | --keep-since 30d]
-aa_auto_sdr --list-snapshots [<RSID>] [--format json]
-aa_auto_sdr --prune-snapshots <RSID> [--dry-run | --yes]
+aa_auto_sdr --list-snapshots [<RSID>] --profile prod [--format json]
+aa_auto_sdr --prune-snapshots <RSID> --profile prod --keep-last 10 [--dry-run | --yes]
 ```
 
-Storage: `~/.aa/orgs/<profile>/snapshots/`.
+Storage: `~/.aa/orgs/<profile>/snapshots/`, or `~/.aa/orgs/default/snapshots/` without `--profile`. `--snapshot-dir PATH` sets another folder. `--list-snapshots` and `--trending-window` need `--profile` or `--snapshot-dir`. `sdr-grader` and `sdr-visualizer` do not read these files. They read the output of `--format json`.
 
 ## Diff
 
@@ -126,7 +127,7 @@ Modifiers: `--side-by-side`, `--summary`, `--ignore-fields description,tags`, `-
 ## Trend and watch
 
 ```bash
-aa_auto_sdr <RSID> --trending-window 30d
+aa_auto_sdr <RSID> --trending-window 30d --profile prod
 aa_auto_sdr <RSID> --compare-with-prev
 aa_auto_sdr rs_prod_us --watch --interval 1h [--agent-mode] [--watch-threshold 5]
 aa_auto_sdr rs_prod_us --watch --interval 1h --format notion
@@ -164,7 +165,8 @@ Retry defaults: 3 retries, 0.5s base, 10s cap.
 - `2`: argument or usage error.
 - `3`: `--warn-threshold` CI gate triggered.
 - `10`: bad config or missing credential. `11`: sign-in failure or no Analytics company. `12`: Analytics API request failed.
-- `13`: report suite not found. `14`: batch partial success. `15`: output writer failure. `16`: snapshot failure. `17`: `--fail-on-quality` gate breached.
+- `13`: report suite not found. `14`: batch partial success. `15`: output writer failure. `16`: snapshot failure. `17`: `--fail-on-quality` gate breached. `130`: stopped with Ctrl+C.
+- The quality flags with an action that runs no audit, e.g., `--trending-window`, exit 2.
 - Pipe-path failures emit a machine-readable JSON error envelope on stderr.
 - Use `--exit-codes` and `--explain-exit-code <CODE>` for the full reference plus remediation.
 

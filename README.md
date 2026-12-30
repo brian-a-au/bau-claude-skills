@@ -58,7 +58,7 @@ The `sdr-grader` skill listed above lives in its own repository, so install it f
 
 ![How the SDR tools fit together](assets/how-it-fits-together.svg)
 
-You set up credentials once, generate an SDR and a snapshot from Adobe Analytics or CJA, then grade, visualize, or diff that snapshot. The `sdr-workflow` skill runs this whole flow end to end.
+You set up credentials once and generate an SDR from Adobe Analytics or CJA. The generators write two kinds of JSON file. `sdr-grader` and `sdr-visualizer` read the SDR file that `--format json` writes. The file that `--snapshot` writes is only for the diff and trend commands of the generator that made it. The `sdr-workflow` skill runs this whole flow end to end.
 
 The diagram is editable: open [`assets/how-it-fits-together.excalidraw`](assets/how-it-fits-together.excalidraw) at [excalidraw.com](https://excalidraw.com) to change it.
 
@@ -146,7 +146,8 @@ The skills drive a set of SDR command line tools. Each tool is a separate packag
 The tools read live data from Adobe, so they need OAuth Server to Server credentials. Set these up once with the `adobe-analytics-api-setup` skill for Adobe Analytics, or the `adobe-cja-api-setup` skill for CJA. Each tool finds the credentials in one of these ways:
 
 - `aa_auto_sdr` and `ahd` read the profiles in `~/.aa/orgs/`.
-- `cja_auto_sdr`, `cja-audit-log-monitor` and `chd` read the profiles in `~/.cja/orgs/`. `cja-audit-log-monitor` and `chd` can also read environment variables, a `.env` file or a config file.
+- `cja_auto_sdr`, `cja-audit-log-monitor` and `chd` read the profiles in `~/.cja/orgs/`.
+- These five tools can also read environment variables, a `.env` file in the working folder or a config file.
 - `sdr-grader` and `sdr-visualizer` pass `--profile NAME` to the generator they run.
 
 ## Checks

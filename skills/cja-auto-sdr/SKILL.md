@@ -83,7 +83,7 @@ cja_auto_sdr dv_1 dv_2 dv_3 --continue-on-error   # batch, keep going on failure
 cja_auto_sdr dv_12345 --format all --output-dir ./reports
 ```
 
-Formats: `excel` (default), `csv`, `json`, `html`, `markdown`, `notion`, `all`. Add inventory sheets with `--include-segments`, `--include-derived`, `--include-calculated`, or `--include-all-inventory`.
+Formats: `excel` (default), `csv`, `json`, `html`, `markdown`, `notion`, `ossie`, `all`. `ossie` is not part of `all`. Add inventory sheets with `--include-segments`, `--include-derived`, `--include-calculated`, or `--include-all-inventory`.
 
 ## Diff and snapshots
 
@@ -95,24 +95,28 @@ cja_auto_sdr --compare-snapshots ./old.json ./new.json    # two files, no API ca
 cja_auto_sdr --diff dv_12345 dv_67890 --format markdown   # or json, excel
 ```
 
-Watch for drift: `cja_auto_sdr --watch dv_12345 --interval 1h --watch-threshold 5`. Commit snapshots to git with `--git-commit` (add `--git-push` to push).
+Watch for drift: `cja_auto_sdr --watch dv_12345 --interval 1h --watch-threshold 5`. When you generate an SDR, `--git-commit` also commits the data view to a git repository (add `--git-push` to push). It has no effect with a diff or with `--snapshot`.
+
+`sdr-grader` and `sdr-visualizer` do not read the file that `--snapshot` writes. They read the SDR JSON file from `--include-all-inventory --format json`.
 
 ## Org report and Notion
 
 ```bash
 cja_auto_sdr --org-report --cluster                       # governance across all Data Views
-cja_auto_sdr --org-report --fail-on-threshold             # exit 2 if governance violated
+cja_auto_sdr --org-report --duplicate-threshold 5 --fail-on-threshold   # exit 2 above 5 near-duplicate pairs
 cja_auto_sdr dv_12345 --format notion --notion-create-database   # first-time Notion registry
 ```
+
+`--fail-on-threshold` has no effect without `--duplicate-threshold` or `--isolated-threshold`. `--cluster` needs the `clustering` extra, which `[full]` includes.
 
 ## Quality gates for CI
 
 ```bash
 cja_auto_sdr dv_12345 --fail-on-quality HIGH              # exit 2 if HIGH or worse
-cja_auto_sdr --diff dv_prod dv_staging --warn-threshold 10
+cja_auto_sdr --diff dv_prod dv_staging --warn-threshold 10   # exit 3 if more than 10 percent changed
 ```
 
-Exit codes: `0` success, `1` error, `2` a policy or quality gate failed, a diff found changes, or the command line was wrong, `3` diff warn threshold exceeded.
+Exit codes: `0` success, `1` error, `2` a policy or quality gate failed, a diff found changes, or the command line was wrong, `3` diff warn threshold exceeded, `130` stopped with Ctrl+C. An option that a command does not use gives a warning on stderr and does not change the exit code (since 3.19.0).
 
 ## Common troubleshooting
 
