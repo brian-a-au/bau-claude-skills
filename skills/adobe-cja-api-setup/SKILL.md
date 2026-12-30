@@ -49,7 +49,7 @@ Copy the scopes string exactly as shown. Editing it causes `invalid_scope`.
 
 ## Configuration methods
 
-`cja_auto_sdr` looks for credentials in this order: a profile (`--profile NAME` or `CJA_PROFILE`), then environment variables, then `config.json` or the file given with `--config-file`. Since 3.14.0 it loads the nearest `.env` file into the environment, from the working folder or a parent folder, so a `.env` file counts as environment variables. Field names are the same everywhere: `ORG_ID`, `CLIENT_ID`, `SECRET`, `SCOPES`. The files use the same names in lower case.
+`cja_auto_sdr` 3.15.0 and newer looks for credentials in this order: `--profile NAME` or `--config-file PATH` first, then the `CJA_PROFILE` variable, then environment variables, then a `.env` file in the working folder, then `config.json` in the working folder. It takes all four fields from one source. Field names are the same everywhere: `ORG_ID`, `CLIENT_ID`, `SECRET`, `SCOPES`. The files use the same names in lower case.
 
 ```json
 // config.json
