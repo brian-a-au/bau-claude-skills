@@ -14,7 +14,7 @@ Guide for the [`sdr-visualizer`](https://github.com/brian-a-au/sdr-visualizer) C
 - Adding a Changes view between two snapshots, or a Trend view across a snapshot directory.
 - Mapping AEP dataset lineage into CJA with the `cja-lineage` companion command.
 
-It consumes the same JSON snapshots that `aa_auto_sdr` and `cja_auto_sdr` produce. See the `aa-auto-sdr` and `cja-auto-sdr` skills for generating those, and `sdr-workflow` for the end-to-end flow.
+It reads the SDR JSON file that `aa_auto_sdr` and `cja_auto_sdr` write with `--format json`. For CJA, add `--include-all-inventory`. It does not read the diff snapshots that the two tools write with `--snapshot`, and it stops with exit code 3 on one. See the `aa-auto-sdr` and `cja-auto-sdr` skills for generating those, and `sdr-workflow` for the end-to-end flow.
 
 ## Install
 
@@ -43,7 +43,7 @@ sdr-visualizer --dataview dv_prod --profile client-a   # pass a profile to the g
 
 `sdr-visualizer` stores no credentials of its own. Live modes rely on the upstream generator's credentials (see `adobe-analytics-api-setup` for Adobe Analytics or `adobe-cja-api-setup` for CJA). Since 1.3.0, `--profile NAME` passes the profile name to the generator, which reads it from `~/.cja/orgs` or `~/.aa/orgs`. A profile name starts with a letter or a digit, has 64 characters or fewer, and holds letters, digits, dots, underscores and hyphens.
 
-The generator runs in the folder where you run `sdr-visualizer`. `cja_auto_sdr` 3.14.0 and newer reads a `.env` file from that folder or from a parent folder. `aa_auto_sdr` 1.26.0 and newer reads a `.env` file from that folder. Such a file can change the credential that the generator uses.
+The generator runs in the folder where you run `sdr-visualizer`, and it reads a `.env` file from that folder. Such a file can change the credential that the generator uses.
 
 With `--collect-workspace-usage`, `--profile` is read by sdr-visualizer itself. That lookup does not read `.env`.
 
@@ -53,9 +53,11 @@ Each sdr-visualizer release names the newest `cja_auto_sdr` and `aa_auto_sdr` ve
 
 ```bash
 sdr-visualizer snapshot.json --compare-to previous.json   # adds a Changes view
-sdr-visualizer path/to/snapshots/ --trend                 # adds a Trend view
+sdr-visualizer path/to/snapshots/ --trend                 # adds a Trend view, up to 60 snapshots
 sdr-visualizer a.json --compare-to b.json --allow-instance-mismatch
 ```
+
+Put a date in each filename of a snapshot folder, e.g., `prod_2026-12-29.json`, so that the files are in the right order.
 
 ## Common flags
 
@@ -65,7 +67,7 @@ sdr-visualizer a.json --compare-to b.json --allow-instance-mismatch
 | `--json PATH` | Also emit the embedded JSON as a sidecar |
 | `--title TEXT` | Override the document title |
 | `--color-pack default\|ADBE\|OMTR\|BLUE` | Presentation palette |
-| `--exclude-orphans` | Keep only referenced components |
+| `--exclude-orphans` | Start the catalog with the References filter set to components that something refers to |
 | `--max-graph-nodes N` | Override the 1,000-node render threshold |
 | `--profile NAME` | Credential profile for the live generator and for Workspace usage collection |
 | `--platform cja\|aa` | Override platform auto-detection. `--p` is no longer short for it, so write `--pl` or the full name |
@@ -87,4 +89,4 @@ cja-lineage --live --profile client-a --output lineage.html   # run cja_auto_sdr
 
 Produces a single self-contained offline HTML file, default `./visualize-{instance_id}-{timestamp}.html`. The catalog has a searchable table, a force-directed reference graph, segment anatomy diagrams, calculated-metric formula trees, and optional Changes and Trend views. Add a JSON sidecar with `--json`.
 
-Exit codes: `0` success, `1` runtime error (for example an output write failure), `3` invalid input (generator failure, timeout, or ambiguous platform; set `--platform` to resolve).
+Exit codes: `0` success, `1` runtime error (for example an output write failure), `3` invalid input (a wrong option, a diff snapshot, generator failure, timeout, or ambiguous platform; set `--platform` to resolve).
